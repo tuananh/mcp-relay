@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Plus, Trash2 } from "lucide-react";
 import { Badge } from "@radix-ui/themes";
-import { Button, IconButton } from "@radix-ui/themes";
+import { Button } from "@radix-ui/themes";
 import { Box, Card, Flex, Heading, Text } from "@radix-ui/themes";
 import { Table } from "@radix-ui/themes";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
@@ -167,14 +167,16 @@ export default function ApiKeysManagePage() {
                           <Badge variant={status.variant}>{status.label}</Badge>
                         </Table.Cell>
                         <Table.Cell className="text-right">
-                          <IconButton
-                            variant="ghost"
-
+                          <Button
+                            variant="soft"
+                            color="red"
+                            size="1"
                             aria-label={`Delete ${key.name}`}
                             onClick={() => setDeleteTarget(key)}
                           >
-                            <Trash2 className="text-destructive size-4" />
-                          </IconButton>
+                            <Trash2 />
+                            Delete
+                          </Button>
                         </Table.Cell>
                       </Table.Row>
                     );
