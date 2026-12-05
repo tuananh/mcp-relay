@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { AlertTriangle, Loader2, Save, Settings2, Sparkles } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import { Callout } from "@radix-ui/themes";
+import { Button } from "@radix-ui/themes";
+import { Box, Card, Flex, Heading, Text } from "@radix-ui/themes";
+import { TextField } from "@radix-ui/themes";
+import { Select } from "@radix-ui/themes";
 import { PageContainer } from "@/components/common/page-header";
 import { TaskOutputConfigPanel } from "@/components/tasks/output-config";
 import { collectParamNames, parsePromptParams } from "@/components/tasks/mustache";
@@ -219,25 +218,29 @@ export function TaskForm({ mode, taskId }: { mode: "create" | "edit"; taskId?: s
         </p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Task Configuration</CardTitle>
-          <CardDescription>
+      <Card variant="classic" size="2">
+        <Flex direction="column" gap="2">
+          <Heading as="h3" size="3">
+            Task Configuration
+          </Heading>
+          <Text as="p" size="2" color="gray">
             Define the task parameters, prompt, and execution settings
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+          </Text>
+        </Flex>
+        <Box>
           <form className="space-y-6" onSubmit={(event) => void handleSubmit(event)}>
             {error ? (
-              <Alert variant="destructive">
-                <AlertTriangle className="size-4" />
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
+              <Callout.Root role="alert" color="red">
+                <Callout.Icon>
+                  <AlertTriangle className="size-4" />
+                </Callout.Icon>
+                <Callout.Text>{error}</Callout.Text>
+              </Callout.Root>
             ) : null}
 
             <div className="space-y-2">
-              <Label htmlFor="name">Task Name</Label>
-              <Input
+              <label htmlFor="name">Task Name</label>
+              <TextField.Root
                 id="name"
                 value={form.name}
                 required
@@ -253,8 +256,8 @@ export function TaskForm({ mode, taskId }: { mode: "create" | "edit"; taskId?: s
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="description">Description (Optional)</Label>
-              <Input
+              <label htmlFor="description">Description (Optional)</label>
+              <TextField.Root
                 id="description"
                 value={form.description}
                 placeholder="Brief description of what this task does"
@@ -263,7 +266,7 @@ export function TaskForm({ mode, taskId }: { mode: "create" | "edit"; taskId?: s
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="prompt_template">Prompt Template</Label>
+              <label htmlFor="prompt_template">Prompt Template</label>
               <PromptEditor
                 id="prompt_template"
                 value={form.prompt_template}
@@ -297,37 +300,45 @@ export function TaskForm({ mode, taskId }: { mode: "create" | "edit"; taskId?: s
 
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="default_profile_id">Default Profile</Label>
-                <Select
-                  id="default_profile_id"
-                  value={form.default_profile_id}
-                  onChange={(event) => updateForm({ default_profile_id: event.target.value })}
+                <label htmlFor="default_profile_id">Default Profile</label>
+                <Select.Root
+                  value={form.default_profile_id || undefined}
+                  onValueChange={(value) => updateForm({ default_profile_id: value })}
                 >
-                  <option value="">Select a profile from your configured profiles</option>
-                  {profiles.map((profile) => (
-                    <option key={profile.id} value={profile.id}>
-                      {profile.name}
-                    </option>
-                  ))}
-                </Select>
+                  <Select.Trigger
+                    id="default_profile_id"
+                    placeholder="Select a profile from your configured profiles"
+                    className="w-full"
+                  />
+                  <Select.Content>
+                    {profiles.map((profile) => (
+                      <Select.Item key={profile.id} value={profile.id}>
+                        {profile.name}
+                      </Select.Item>
+                    ))}
+                  </Select.Content>
+                </Select.Root>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="default_model_provider_id">Default Model Provider</Label>
-                <Select
-                  id="default_model_provider_id"
-                  value={form.default_model_provider_id}
-                  onChange={(event) =>
-                    updateForm({ default_model_provider_id: event.target.value })
-                  }
+                <label htmlFor="default_model_provider_id">Default Model Provider</label>
+                <Select.Root
+                  value={form.default_model_provider_id || undefined}
+                  onValueChange={(value) => updateForm({ default_model_provider_id: value })}
                 >
-                  <option value="">Choose a model provider</option>
-                  {providers.map((provider) => (
-                    <option key={provider.id} value={provider.id}>
-                      {provider.name} ({provider.settings?.model})
-                    </option>
-                  ))}
-                </Select>
+                  <Select.Trigger
+                    id="default_model_provider_id"
+                    placeholder="Choose a model provider"
+                    className="w-full"
+                  />
+                  <Select.Content>
+                    {providers.map((provider) => (
+                      <Select.Item key={provider.id} value={provider.id}>
+                        {provider.name} ({provider.settings?.model})
+                      </Select.Item>
+                    ))}
+                  </Select.Content>
+                </Select.Root>
               </div>
             </div>
 
@@ -338,8 +349,8 @@ export function TaskForm({ mode, taskId }: { mode: "create" | "edit"; taskId?: s
               </div>
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="max_tokens">Max Tokens</Label>
-                  <Input
+                  <label htmlFor="max_tokens">Max Tokens</label>
+                  <TextField.Root
                     id="max_tokens"
                     type="number"
                     min={1}
@@ -348,8 +359,8 @@ export function TaskForm({ mode, taskId }: { mode: "create" | "edit"; taskId?: s
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="temperature">Temperature</Label>
-                  <Input
+                  <label htmlFor="temperature">Temperature</label>
+                  <TextField.Root
                     id="temperature"
                     type="number"
                     min={0}
@@ -365,7 +376,7 @@ export function TaskForm({ mode, taskId }: { mode: "create" | "edit"; taskId?: s
 
             <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
               <div className="space-y-1">
-                <Label htmlFor="is_active">Active</Label>
+                <label htmlFor="is_active">Active</label>
                 <p className="text-muted-foreground text-xs">Inactive tasks cannot be run.</p>
               </div>
               <Switch
@@ -409,7 +420,7 @@ export function TaskForm({ mode, taskId }: { mode: "create" | "edit"; taskId?: s
               </Button>
             </div>
           </form>
-        </CardContent>
+        </Box>
       </Card>
     </PageContainer>
   );

@@ -10,8 +10,8 @@ import {
   PageContainer,
   PageHeader,
 } from "@/components/common/page-header";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@radix-ui/themes";
+import { Box, Card, Flex, Heading } from "@radix-ui/themes";
 
 function toFormValues(client: AdminOAuthClient): OAuthClientFormValues {
   return {
@@ -102,7 +102,7 @@ export default function OAuthClientsEditPage() {
   if (loadError || !client || !initialValues) {
     return (
       <PageContainer>
-        <Button variant="ghost" size="sm" asChild className="self-start">
+        <Button variant="ghost" size="1" asChild className="self-start">
           <Link to="/admin/oauth/clients">
             <ArrowLeft className="size-4" />
             Back to OAuth Clients
@@ -118,7 +118,7 @@ export default function OAuthClientsEditPage() {
 
   return (
     <PageContainer>
-      <Button variant="ghost" size="sm" asChild className="self-start">
+      <Button variant="ghost" size="1" asChild className="self-start">
         <Link to="/admin/oauth/clients">
           <ArrowLeft className="size-4" />
           Back to OAuth Clients
@@ -144,11 +144,13 @@ export default function OAuthClientsEditPage() {
         onCancel={() => navigate("/admin/oauth/clients")}
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Client Statistics</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm">
+      <Card variant="classic" size="2">
+        <Flex direction="column" gap="2">
+          <Heading as="h3" size="3">
+            Client Statistics
+          </Heading>
+        </Flex>
+        <Box className="space-y-2 text-sm">
           <div className="flex justify-between gap-4">
             <span className="text-muted-foreground">Created:</span>
             <span>{client.createdAt ? new Date(client.createdAt).toLocaleDateString() : "—"}</span>
@@ -176,7 +178,7 @@ export default function OAuthClientsEditPage() {
               </p>
             </div>
           ) : null}
-        </CardContent>
+        </Box>
       </Card>
     </PageContainer>
   );

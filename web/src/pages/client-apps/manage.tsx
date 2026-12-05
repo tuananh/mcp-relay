@@ -1,23 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { ExternalLink, Globe, Loader2, RefreshCw, Trash2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { PageContainer } from "@/components/common/page-header";
 import { CodeBlock } from "@/components/tasks/ui";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { Badge, Box, Button, Card, Dialog, Flex, Heading, Text, TextField } from "@radix-ui/themes";
 
 interface AuthorizedClient {
   id: string;
@@ -455,13 +443,17 @@ export default function ClientAppsManagePage() {
                     {client.scope ? (
                       <p className="text-muted-foreground text-xs">Scope: {client.scope}</p>
                     ) : null}
-                    {client.hasActiveToken ? <Badge variant="secondary">Active token</Badge> : null}
+                    {client.hasActiveToken ? (
+                      <Badge variant="soft" color="gray">
+                        Active token
+                      </Badge>
+                    ) : null}
                   </div>
 
                   <div className="flex shrink-0 items-center gap-2">
                     <Button
                       variant="ghost"
-                      size="sm"
+                      size="1"
                       aria-label="Revoke authorization"
                       disabled={isRevoking}
                       onClick={() => setRevokeTarget(client)}
@@ -481,19 +473,21 @@ export default function ClientAppsManagePage() {
         </div>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Client Applications</CardTitle>
-          <CardDescription>
+      <Card variant="classic" size="2">
+        <Flex direction="column" gap="2">
+          <Heading as="h3" size="3">
+            Client Applications
+          </Heading>
+          <Text as="p" size="2" color="gray">
             Connect MCP client applications to your MCP Relay profile using the endpoint and
             configuration snippets below.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
+          </Text>
+        </Flex>
+        <Box className="space-y-6">
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="client-profile-name">Profile Name</Label>
-              <Input
+              <label htmlFor="client-profile-name">Profile Name</label>
+              <TextField.Root
                 id="client-profile-name"
                 value={profileName}
                 placeholder="default"
@@ -501,8 +495,8 @@ export default function ClientAppsManagePage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="client-mcp-url">MCP Endpoint URL</Label>
-              <Input
+              <label htmlFor="client-mcp-url">MCP Endpoint URL</label>
+              <TextField.Root
                 id="client-mcp-url"
                 value={mcpUrl}
                 placeholder="https://example.com/api/profiles/<profile-id>/mcp"
@@ -527,12 +521,16 @@ export default function ClientAppsManagePage() {
                   )}
                   onClick={() => setSelectedAgent(agent)}
                 >
-                  <img src={`/agents/${agent.key}.svg`} alt="" className="h-8 w-8 object-contain" />
+                  <img
+                    src={`/agents/${agent.key}.svg`}
+                    alt=""
+                    className="h-8 w-8 object-contain dark:rounded-md dark:bg-white dark:p-0.5"
+                  />
                 </button>
               ))}
             </div>
           </div>
-        </CardContent>
+        </Box>
       </Card>
 
       <ConfirmDialog
@@ -547,22 +545,26 @@ export default function ClientAppsManagePage() {
         onConfirm={handleRevoke}
       />
 
-      <Dialog
+      <Dialog.Root
         open={selectedAgent !== null}
         onOpenChange={(open) => !open && setSelectedAgent(null)}
       >
-        <DialogContent className="max-h-[80vh] max-w-2xl overflow-y-auto">
+        <Dialog.Content className="max-h-[80vh] max-w-2xl overflow-y-auto">
           {selectedAgent ? (
             <>
-              <DialogHeader>
-                <DialogTitle className="flex items-center gap-2">
-                  <img src={`/agents/${selectedAgent.key}.svg`} alt="" className="size-6" />
+              <Flex direction="column" gap="2">
+                <Dialog.Title className="flex items-center gap-2">
+                  <img
+                    src={`/agents/${selectedAgent.key}.svg`}
+                    alt=""
+                    className="size-6 object-contain dark:rounded dark:bg-white dark:p-0.5"
+                  />
                   Install MCP Server in {selectedAgent.name}
-                </DialogTitle>
-                <DialogDescription>
+                </Dialog.Title>
+                <Dialog.Description>
                   Follow these steps to add this profile as an MCP server in {selectedAgent.name}
-                </DialogDescription>
-              </DialogHeader>
+                </Dialog.Description>
+              </Flex>
 
               <div className="space-y-4">
                 {selectedAgent
@@ -591,15 +593,15 @@ export default function ClientAppsManagePage() {
                   ))}
               </div>
 
-              <DialogFooter>
+              <Flex justify="end" gap="3" mt="4">
                 <Button variant="outline" onClick={() => setSelectedAgent(null)}>
                   Close
                 </Button>
-              </DialogFooter>
+              </Flex>
             </>
           ) : null}
-        </DialogContent>
-      </Dialog>
+        </Dialog.Content>
+      </Dialog.Root>
     </PageContainer>
   );
 }

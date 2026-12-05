@@ -9,8 +9,8 @@ import {
   StopCircle,
   XCircle,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@radix-ui/themes";
+import { Button } from "@radix-ui/themes";
 import { cn, copyToClipboard } from "@/lib/utils";
 
 export function Switch({
@@ -58,7 +58,7 @@ export function CopyButton({
   label = "Copy",
   copiedLabel = "Copied!",
   variant = "outline",
-  size = "sm",
+  size = "1",
   className,
 }: {
   value: string;
@@ -128,7 +128,7 @@ export function CodeBlock({
             value={code}
             label={copyLabel ?? ""}
             variant="ghost"
-            size="icon"
+            size="2"
             className="text-background hover:bg-background/20 hover:text-background"
           />
         </div>
@@ -181,9 +181,9 @@ const STATUS_META: Record<
   string,
   { icon: typeof CheckCircle2; className: string; variant: ComponentProps<typeof Badge>["variant"] }
 > = {
-  completed: { icon: CheckCircle2, className: "text-primary", variant: "default" },
-  failed: { icon: XCircle, className: "text-destructive", variant: "destructive" },
-  running: { icon: Loader2, className: "text-primary animate-spin", variant: "secondary" },
+  completed: { icon: CheckCircle2, className: "text-primary", variant: "solid" },
+  failed: { icon: XCircle, className: "text-destructive", variant: "soft" },
+  running: { icon: Loader2, className: "text-primary animate-spin", variant: "soft" },
   pending: { icon: Clock, className: "text-muted-foreground", variant: "outline" },
   stopped: { icon: StopCircle, className: "text-muted-foreground", variant: "outline" },
 };

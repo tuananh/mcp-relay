@@ -1,25 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertCircle, Loader2, Pencil, Plus, ShieldAlert, Trash2 } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { PageContainer } from "@/components/common/page-header";
 import {
@@ -31,6 +12,18 @@ import { useAuth } from "@/contexts/auth";
 import { CAPABILITIES, useRBAC } from "@/contexts/rbac";
 import { api } from "@/lib/api";
 import type { ModelProvider } from "@/lib/types";
+import {
+  Badge,
+  Box,
+  Button,
+  Callout,
+  Card,
+  Dialog,
+  Flex,
+  Heading,
+  Table,
+  Text,
+} from "@radix-ui/themes";
 
 function formatDate(value?: string | null): string {
   if (!value) return "—";
@@ -129,15 +122,17 @@ export default function ModelProvidersManagePage() {
       ) : (
         <div className="space-y-4">
           {error ? (
-            <Alert variant="destructive">
-              <AlertCircle className="size-4" />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
+            <Callout.Root role="alert" color="red">
+              <Callout.Icon>
+                <AlertCircle className="size-4" />
+              </Callout.Icon>
+              <Callout.Text>{error}</Callout.Text>
+            </Callout.Root>
           ) : null}
 
           {!error && providers.length === 0 ? (
-            <Card>
-              <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+            <Card variant="classic" size="2">
+              <Box className="flex flex-col items-center gap-3 py-10 text-center">
                 <p className="text-muted-foreground text-sm">No model providers configured yet.</p>
                 <Button asChild>
                   <Link to="/model-providers/create">
@@ -145,101 +140,109 @@ export default function ModelProvidersManagePage() {
                     Add Your First Provider
                   </Link>
                 </Button>
-              </CardContent>
+              </Box>
             </Card>
           ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle>Configured Providers</CardTitle>
-                <CardDescription>
+            <Card variant="classic" size="2">
+              <Flex direction="column" gap="2">
+                <Heading as="h3" size="3">
+                  Configured Providers
+                </Heading>
+                <Text as="p" size="2" color="gray">
                   Manage the AI model providers available to your profiles and tasks.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Model</TableHead>
-                      <TableHead>Base URL</TableHead>
-                      <TableHead>Max Tokens</TableHead>
-                      <TableHead>Created</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+                </Text>
+              </Flex>
+              <Box>
+                <Table.Root>
+                  <Table.Header>
+                    <Table.Row>
+                      <Table.ColumnHeaderCell>Name</Table.ColumnHeaderCell>
+                      <Table.ColumnHeaderCell>Type</Table.ColumnHeaderCell>
+                      <Table.ColumnHeaderCell>Model</Table.ColumnHeaderCell>
+                      <Table.ColumnHeaderCell>Base URL</Table.ColumnHeaderCell>
+                      <Table.ColumnHeaderCell>Max Tokens</Table.ColumnHeaderCell>
+                      <Table.ColumnHeaderCell>Created</Table.ColumnHeaderCell>
+                      <Table.ColumnHeaderCell className="text-right">
+                        Actions
+                      </Table.ColumnHeaderCell>
+                    </Table.Row>
+                  </Table.Header>
+                  <Table.Body>
                     {providers.map((provider) => {
                       const modified =
                         provider.modified_at && provider.modified_at !== provider.created_at;
                       return (
-                        <TableRow key={provider.id}>
-                          <TableCell className="font-medium">{provider.name}</TableCell>
-                          <TableCell>
+                        <Table.Row key={provider.id}>
+                          <Table.Cell className="font-medium">{provider.name}</Table.Cell>
+                          <Table.Cell>
                             <Badge variant="outline">
                               {PROVIDER_TYPE_LABELS[provider.provider_type]}
                             </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant="secondary">
+                          </Table.Cell>
+                          <Table.Cell>
+                            <Badge variant="soft" color="gray">
                               {provider.settings?.model
                                 ? (MODEL_LABELS[provider.settings.model] ?? provider.settings.model)
                                 : "—"}
                             </Badge>
-                          </TableCell>
-                          <TableCell className="text-muted-foreground max-w-[220px] truncate text-xs">
+                          </Table.Cell>
+                          <Table.Cell className="text-muted-foreground max-w-[220px] truncate text-xs">
                             {provider.base_url || "Default endpoint"}
-                          </TableCell>
-                          <TableCell className="text-muted-foreground text-xs">
+                          </Table.Cell>
+                          <Table.Cell className="text-muted-foreground text-xs">
                             {typeof provider.settings?.max_tokens === "number"
                               ? provider.settings.max_tokens
                               : "—"}
-                          </TableCell>
-                          <TableCell className="text-muted-foreground text-xs">
+                          </Table.Cell>
+                          <Table.Cell className="text-muted-foreground text-xs">
                             <div>{formatDate(provider.created_at)}</div>
                             {modified ? (
                               <div>Modified: {formatDate(provider.modified_at)}</div>
                             ) : null}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex justify-end gap-1">
+                          </Table.Cell>
+                          <Table.Cell className="text-right">
+                            <div className="flex flex-wrap items-center justify-end gap-5">
                               <Button
-                                variant="ghost"
-                                size="icon"
+                                variant="soft"
+                                color="gray"
+                                size="1"
                                 aria-label={`Edit ${provider.name}`}
                                 onClick={() => setEditing(provider)}
                               >
-                                <Pencil className="size-4" />
+                                <Pencil />
+                                Edit
                               </Button>
                               <Button
-                                variant="ghost"
-                                size="icon"
+                                variant="soft"
+                                color="red"
+                                size="1"
                                 aria-label={`Delete ${provider.name}`}
                                 onClick={() => setDeleting(provider)}
                               >
-                                <Trash2 className="text-destructive size-4" />
+                                <Trash2 />
+                                Delete
                               </Button>
                             </div>
-                          </TableCell>
-                        </TableRow>
+                          </Table.Cell>
+                        </Table.Row>
                       );
                     })}
-                  </TableBody>
-                </Table>
-              </CardContent>
+                  </Table.Body>
+                </Table.Root>
+              </Box>
             </Card>
           )}
         </div>
       )}
 
-      <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
-        <DialogContent className="max-h-[85vh] max-w-lg overflow-y-auto">
+      <Dialog.Root open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
+        <Dialog.Content className="max-h-[85vh] max-w-lg overflow-y-auto">
           {editing ? (
             <>
-              <DialogHeader>
-                <DialogTitle>Edit Model Provider</DialogTitle>
-                <DialogDescription>Update your model provider configuration.</DialogDescription>
-              </DialogHeader>
+              <Flex direction="column" gap="2">
+                <Dialog.Title>Edit Model Provider</Dialog.Title>
+                <Dialog.Description>Update your model provider configuration.</Dialog.Description>
+              </Flex>
               <ModelProviderForm
                 key={editing.id}
                 provider={editing}
@@ -251,8 +254,8 @@ export default function ModelProvidersManagePage() {
               />
             </>
           ) : null}
-        </DialogContent>
-      </Dialog>
+        </Dialog.Content>
+      </Dialog.Root>
 
       <ConfirmDialog
         open={deleting !== null}

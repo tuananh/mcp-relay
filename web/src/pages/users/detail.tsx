@@ -27,18 +27,11 @@ import {
   LoadingState,
   PageContainer,
 } from "@/components/common/page-header";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Spinner } from "@/components/ui/spinner";
+import { Badge } from "@radix-ui/themes";
+import { Button, IconButton } from "@radix-ui/themes";
+import { Box, Card, Flex, Heading, Text } from "@radix-ui/themes";
+import { Table } from "@radix-ui/themes";
+import { Spinner } from "@radix-ui/themes";
 import { formatDate } from "@/lib/utils";
 
 function isDeactivated(profile: UserProfile): boolean {
@@ -51,9 +44,9 @@ function canDeactivate(profile: UserProfile): boolean {
   );
 }
 
-function serverStatusVariant(status: string): "default" | "secondary" | "outline" {
-  if (status === "active") return "default";
-  if (status === "installed") return "secondary";
+function serverStatusVariant(status: string): "solid" | "soft" | "outline" {
+  if (status === "active") return "solid";
+  if (status === "installed") return "soft";
   return "outline";
 }
 
@@ -201,7 +194,7 @@ export default function UsersDetailPage() {
     return (
       <PageContainer>
         <div className="flex flex-col gap-4">
-          <Button variant="ghost" size="sm" asChild className="self-start">
+          <Button variant="ghost" size="1" asChild className="self-start">
             <Link to="/admin/users/manage">
               <ArrowLeft className="size-4" />
               Back to Users
@@ -215,7 +208,7 @@ export default function UsersDetailPage() {
 
   return (
     <PageContainer>
-      <Button variant="ghost" size="sm" asChild className="self-start">
+      <Button variant="ghost" size="1" asChild className="self-start">
         <Link to="/admin/users/manage">
           <ArrowLeft className="size-4" />
           Back to Users
@@ -269,20 +262,26 @@ export default function UsersDetailPage() {
         />
       </div>
 
-      <Card>
-        <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
+      <Card variant="classic" size="2">
+        <Flex
+          direction="column"
+          gap="2"
+          className="flex-row flex-wrap items-start justify-between gap-3"
+        >
           <div>
-            <CardTitle>{canManageRoles ? "Role Management" : "Role Information"}</CardTitle>
-            <CardDescription>
+            <Heading as="h3" size="3">
+              {canManageRoles ? "Role Management" : "Role Information"}
+            </Heading>
+            <Text as="p" size="2" color="gray">
               {canManageRoles
                 ? `Assign and manage roles for ${userName}`
                 : `Role information for ${userName} (view only)`}
-            </CardDescription>
+            </Text>
           </div>
           {canManageRoles ? (
             <Button
               variant="outline"
-              size="sm"
+              size="1"
               onClick={() => setAssignOpen(true)}
               disabled={allRolesAssigned}
             >
@@ -290,8 +289,8 @@ export default function UsersDetailPage() {
               Assign Role
             </Button>
           ) : null}
-        </CardHeader>
-        <CardContent className="space-y-6">
+        </Flex>
+        <Box className="space-y-6">
           {!canManageRoles ? (
             <p className="text-muted-foreground text-sm">
               You need the <code className="bg-muted rounded px-1 py-0.5">manage-roles</code>{" "}
@@ -330,15 +329,15 @@ export default function UsersDetailPage() {
                               {role.capabilities.length} capabilities
                             </p>
                           </div>
-                          <Button
+                          <IconButton
                             variant="ghost"
-                            size="icon"
+
                             aria-label={`Revoke ${role.name} role from ${userName}`}
                             onClick={() => setRevokeRole(role)}
                             disabled={role.is_system_role && onlyRole}
                           >
                             <UserMinus className="text-destructive size-4" />
-                          </Button>
+                          </IconButton>
                         </div>
                       );
                     })}
@@ -354,7 +353,7 @@ export default function UsersDetailPage() {
                 ) : (
                   <div className="flex flex-wrap gap-1.5">
                     {capabilities.map((capability) => (
-                      <Badge key={capability.id} variant="secondary">
+                      <Badge key={capability.id} variant="soft">
                         {capability.name}
                       </Badge>
                     ))}
@@ -363,17 +362,19 @@ export default function UsersDetailPage() {
               </div>
             </>
           )}
-        </CardContent>
+        </Box>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>User Profiles</CardTitle>
-          <CardDescription>
+      <Card variant="classic" size="2">
+        <Flex direction="column" gap="2">
+          <Heading as="h3" size="3">
+            User Profiles
+          </Heading>
+          <Text as="p" size="2" color="gray">
             All profiles created by this user and their server installations
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+          </Text>
+        </Flex>
+        <Box>
           {user.profiles.length === 0 ? (
             <EmptyState
               icon={Users}
@@ -408,18 +409,24 @@ export default function UsersDetailPage() {
                           <span>Created {formatDate(profile.created_at)}</span>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <Badge variant="secondary">{profile.server_count} servers</Badge>
+                          <Badge variant="soft" color="gray">
+                            {profile.server_count} servers
+                          </Badge>
                           {profile.enabled_server_count > 0 ? (
-                            <Badge variant="default">{profile.enabled_server_count} active</Badge>
+                            <Badge variant="solid">{profile.enabled_server_count} active</Badge>
                           ) : null}
-                          {deactivated ? <Badge variant="destructive">Deactivated</Badge> : null}
+                          {deactivated ? (
+                            <Badge variant="soft" color="red">
+                              Deactivated
+                            </Badge>
+                          ) : null}
                         </div>
                       </div>
                       <div className="flex gap-2">
                         {canDeactivate(profile) ? (
                           <Button
                             variant="outline"
-                            size="sm"
+                            size="1"
                             className="border-orange-300 text-orange-600 hover:bg-orange-50"
                             onClick={() => setDeactivateProfile(profile)}
                           >
@@ -430,7 +437,7 @@ export default function UsersDetailPage() {
                         {deactivated ? (
                           <Button
                             variant="outline"
-                            size="sm"
+                            size="1"
                             className="border-green-300 text-green-700 hover:bg-green-50"
                             onClick={() => setReactivateProfile(profile)}
                           >
@@ -457,32 +464,32 @@ export default function UsersDetailPage() {
                       </button>
                       {expanded ? (
                         <div className="mt-3">
-                          <Table>
-                            <TableHeader>
-                              <TableRow>
-                                <TableHead>Name</TableHead>
-                                <TableHead>Server</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead>Installed</TableHead>
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
+                          <Table.Root>
+                            <Table.Header>
+                              <Table.Row>
+                                <Table.ColumnHeaderCell>Name</Table.ColumnHeaderCell>
+                                <Table.ColumnHeaderCell>Server</Table.ColumnHeaderCell>
+                                <Table.ColumnHeaderCell>Status</Table.ColumnHeaderCell>
+                                <Table.ColumnHeaderCell>Installed</Table.ColumnHeaderCell>
+                              </Table.Row>
+                            </Table.Header>
+                            <Table.Body>
                               {profile.servers.map((server) => (
-                                <TableRow key={server.id}>
-                                  <TableCell>{server.name}</TableCell>
-                                  <TableCell>{server.server_name}</TableCell>
-                                  <TableCell>
+                                <Table.Row key={server.id}>
+                                  <Table.Cell>{server.name}</Table.Cell>
+                                  <Table.Cell>{server.server_name}</Table.Cell>
+                                  <Table.Cell>
                                     <Badge variant={serverStatusVariant(server.status)}>
                                       {server.status}
                                     </Badge>
-                                  </TableCell>
-                                  <TableCell className="text-muted-foreground text-sm">
+                                  </Table.Cell>
+                                  <Table.Cell className="text-muted-foreground text-sm">
                                     {formatDate(server.created_at)}
-                                  </TableCell>
-                                </TableRow>
+                                  </Table.Cell>
+                                </Table.Row>
                               ))}
-                            </TableBody>
-                          </Table>
+                            </Table.Body>
+                          </Table.Root>
                         </div>
                       ) : null}
                     </div>
@@ -491,7 +498,7 @@ export default function UsersDetailPage() {
               })}
             </div>
           )}
-        </CardContent>
+        </Box>
       </Card>
 
       {canManageRoles ? (

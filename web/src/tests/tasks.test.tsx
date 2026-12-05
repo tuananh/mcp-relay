@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Theme } from "@radix-ui/themes";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import TasksCreatePage from "@/pages/tasks/create";
 import TasksManagePage from "@/pages/tasks/manage";
@@ -122,12 +123,14 @@ describe("Task form", () => {
     });
 
     render(
-      <MemoryRouter initialEntries={["/tasks/create"]}>
-        <Routes>
-          <Route path="/tasks/create" element={<TasksCreatePage />} />
-          <Route path="/tasks/manage" element={<div>Manage Tasks Destination</div>} />
-        </Routes>
-      </MemoryRouter>,
+      <Theme>
+        <MemoryRouter initialEntries={["/tasks/create"]}>
+          <Routes>
+            <Route path="/tasks/create" element={<TasksCreatePage />} />
+            <Route path="/tasks/manage" element={<div>Manage Tasks Destination</div>} />
+          </Routes>
+        </MemoryRouter>
+      </Theme>,
     );
 
     const nameInput = await screen.findByLabelText("Task Name");
@@ -142,8 +145,10 @@ describe("Task form", () => {
     expect(screen.getByText("topic")).toBeInTheDocument();
     expect(screen.getByText("user.email")).toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText("Default Profile"), "p1");
-    await user.selectOptions(screen.getByLabelText("Default Model Provider"), "m1");
+    await user.click(screen.getByLabelText("Default Profile"));
+    await user.click(await screen.findByRole("option", { name: "default" }));
+    await user.click(screen.getByLabelText("Default Model Provider"));
+    await user.click(await screen.findByRole("option", { name: /prod-anthropic/ }));
 
     await user.click(screen.getByRole("button", { name: /Task Output Configuration/ }));
     await user.click(screen.getByRole("tab", { name: "Send to..." }));
@@ -197,11 +202,13 @@ describe("Tasks manage page", () => {
     });
 
     render(
-      <MemoryRouter initialEntries={["/tasks/manage"]}>
-        <Routes>
-          <Route path="/tasks/manage" element={<TasksManagePage />} />
-        </Routes>
-      </MemoryRouter>,
+      <Theme>
+        <MemoryRouter initialEntries={["/tasks/manage"]}>
+          <Routes>
+            <Route path="/tasks/manage" element={<TasksManagePage />} />
+          </Routes>
+        </MemoryRouter>
+      </Theme>,
     );
 
     expect(await screen.findByText("Daily Report")).toBeInTheDocument();
@@ -227,12 +234,14 @@ describe("Tasks manage page", () => {
     });
 
     render(
-      <MemoryRouter initialEntries={["/tasks/manage"]}>
-        <Routes>
-          <Route path="/tasks/manage" element={<TasksManagePage />} />
-          <Route path="/tasks/create" element={<div>Create Task Destination</div>} />
-        </Routes>
-      </MemoryRouter>,
+      <Theme>
+        <MemoryRouter initialEntries={["/tasks/manage"]}>
+          <Routes>
+            <Route path="/tasks/manage" element={<TasksManagePage />} />
+            <Route path="/tasks/create" element={<div>Create Task Destination</div>} />
+          </Routes>
+        </MemoryRouter>
+      </Theme>,
     );
 
     expect(await screen.findByText("No tasks yet")).toBeInTheDocument();
@@ -250,11 +259,13 @@ describe("Tasks manage page", () => {
     });
 
     render(
-      <MemoryRouter initialEntries={["/tasks/manage"]}>
-        <Routes>
-          <Route path="/tasks/manage" element={<TasksManagePage />} />
-        </Routes>
-      </MemoryRouter>,
+      <Theme>
+        <MemoryRouter initialEntries={["/tasks/manage"]}>
+          <Routes>
+            <Route path="/tasks/manage" element={<TasksManagePage />} />
+          </Routes>
+        </MemoryRouter>
+      </Theme>,
     );
 
     expect(await screen.findByText("Daily Report")).toBeInTheDocument();

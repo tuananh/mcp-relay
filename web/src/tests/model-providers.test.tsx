@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Theme } from "@radix-ui/themes";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "@/contexts/auth";
 import { RBACProvider } from "@/contexts/rbac";
@@ -84,15 +85,17 @@ function renderPage(element: ReactNode, path: string) {
   return render(
     <AuthProvider>
       <RBACProvider>
-        <MemoryRouter initialEntries={[path]}>
-          <Routes>
-            <Route path={path} element={element} />
-            <Route
-              path="/model-providers/manage"
-              element={<div>Manage Providers Destination</div>}
-            />
-          </Routes>
-        </MemoryRouter>
+        <Theme>
+          <MemoryRouter initialEntries={[path]}>
+            <Routes>
+              <Route path={path} element={element} />
+              <Route
+                path="/model-providers/manage"
+                element={<div>Manage Providers Destination</div>}
+              />
+            </Routes>
+          </MemoryRouter>
+        </Theme>
       </RBACProvider>
     </AuthProvider>,
   );
@@ -103,7 +106,7 @@ const createdProvider = {
   name: "prod-anthropic",
   provider_type: "anthropic" as const,
   base_url: null,
-  settings: { model: "claude-sonnet-4-0", max_tokens: 4096 },
+  settings: { model: "claude-opus-5-5", max_tokens: 4096 },
   created_at: "2026-01-01T00:00:00.000Z",
   modified_at: "2026-01-01T00:00:00.000Z",
 };
@@ -126,7 +129,7 @@ describe("Model provider creation", () => {
       if (url === "/api/model-providers/validate" && method === "POST") {
         expect(body).toMatchObject({
           provider_type: "anthropic",
-          settings: { model: "claude-sonnet-4-0", max_tokens: 4096 },
+          settings: { model: "claude-opus-5-5", max_tokens: 4096 },
           secrets: { key: "sk-test" },
         });
         return json({ valid: true, message: "Provider configuration is valid" });
@@ -135,7 +138,7 @@ describe("Model provider creation", () => {
         expect(body).toMatchObject({
           name: "prod-anthropic",
           provider_type: "anthropic",
-          settings: { model: "claude-sonnet-4-0", max_tokens: 4096 },
+          settings: { model: "claude-opus-5-5", max_tokens: 4096 },
           secrets: { key: "sk-test" },
         });
         return json({ provider: createdProvider });
@@ -219,18 +222,20 @@ describe("Model providers manage page", () => {
     const { unmount } = render(
       <AuthProvider>
         <RBACProvider>
-          <MemoryRouter initialEntries={["/model-providers/manage"]}>
-            <Routes>
-              <Route path="/model-providers/manage" element={<ModelProvidersManagePage />} />
-            </Routes>
-          </MemoryRouter>
+          <Theme>
+            <MemoryRouter initialEntries={["/model-providers/manage"]}>
+              <Routes>
+                <Route path="/model-providers/manage" element={<ModelProvidersManagePage />} />
+              </Routes>
+            </MemoryRouter>
+          </Theme>
         </RBACProvider>
       </AuthProvider>,
     );
 
     expect(await screen.findByText("prod-anthropic")).toBeInTheDocument();
     expect(screen.getByText("Anthropic")).toBeInTheDocument();
-    expect(screen.getByText("Claude Sonnet 4")).toBeInTheDocument();
+    expect(screen.getByText("Claude Opus 5.5")).toBeInTheDocument();
     expect(screen.getByText("4096")).toBeInTheDocument();
     unmount();
   });

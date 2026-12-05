@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { Theme } from "@radix-ui/themes";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 
 describe("Breadcrumbs", () => {
@@ -46,9 +47,11 @@ describe("sidebar capability filtering", () => {
     }));
     const { AppSidebar } = await import("@/components/layout/app-sidebar");
     render(
-      <MemoryRouter>
-        <AppSidebar collapsed={false} />
-      </MemoryRouter>,
+      <Theme>
+        <MemoryRouter>
+          <AppSidebar collapsed={false} />
+        </MemoryRouter>
+      </Theme>,
     );
     expect(screen.getByText("Profiles")).toBeInTheDocument();
     expect(screen.queryByText("Model Providers")).not.toBeInTheDocument();
@@ -74,9 +77,11 @@ describe("sidebar capability filtering", () => {
     vi.resetModules();
     const { AppSidebar } = await import("@/components/layout/app-sidebar");
     render(
-      <MemoryRouter>
-        <AppSidebar collapsed={false} />
-      </MemoryRouter>,
+      <Theme>
+        <MemoryRouter>
+          <AppSidebar collapsed={false} />
+        </MemoryRouter>
+      </Theme>,
     );
     expect(screen.getByText("Your workspace")).toBeInTheDocument();
     expect(screen.getByText("Administration")).toBeInTheDocument();

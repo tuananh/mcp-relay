@@ -466,5 +466,8 @@ func (h *Handler) validate(w http.ResponseWriter, r *http.Request) {
 	if result.ProviderResponse != "" {
 		payload["provider_response"] = result.ProviderResponse
 	}
+	if len(result.Models) > 0 {
+		payload["models"] = result.Models
+	}
 	httpx.JSON(w, http.StatusOK, payload)
 }

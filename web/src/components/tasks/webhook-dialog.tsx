@@ -1,22 +1,11 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ExternalLink, Link2, Loader2, ShieldAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Button, Dialog, Flex, TextField } from "@radix-ui/themes";
 import { CopyButton, Switch } from "@/components/tasks/ui";
 import type { MustacheField } from "@/components/tasks/mustache";
 import type { TaskWithMeta } from "@/components/tasks/types";
 import { api } from "@/lib/api";
-
 const EXPIRATION_OPTIONS = [
   { value: "", label: "No expiration" },
   { value: "3600", label: "1 hour" },
@@ -136,30 +125,30 @@ export function WebhookDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] max-w-[calc(100%-2rem)] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Content className="max-h-[85vh] max-w-[calc(100%-2rem)] overflow-y-auto sm:max-w-2xl">
+        <Flex direction="column" gap="2">
+          <Dialog.Title className="flex items-center gap-2">
             <Link2 className="size-5" />
             Webhook Configuration
-          </DialogTitle>
-          <DialogDescription>
+          </Dialog.Title>
+          <Dialog.Description>
             Trigger <span className="text-foreground font-medium">{slugParts.taskName}</span> via
             webhook
-          </DialogDescription>
-        </DialogHeader>
+          </Dialog.Description>
+        </Flex>
 
         <div className="min-w-0 space-y-5">
           <div className="space-y-2">
-            <Label>Webhook Endpoint</Label>
+            <label>Webhook Endpoint</label>
             <div className="flex items-center gap-2">
-              <Input
+              <TextField.Root
                 readOnly
                 value={endpoint}
                 className="min-w-0 flex-1 font-mono text-xs"
                 aria-label="Webhook Endpoint"
               />
-              <CopyButton value={endpoint} size="sm" label="" />
+              <CopyButton value={endpoint} size="1" label="" />
             </div>
           </div>
 
@@ -180,7 +169,7 @@ export function WebhookDialog({
           {signed && !signedUrl ? (
             <div className="space-y-3 rounded-md border p-3">
               <div className="space-y-2">
-                <Label htmlFor="webhook-expiration">Expiration</Label>
+                <label htmlFor="webhook-expiration">Expiration</label>
                 <select
                   id="webhook-expiration"
                   className="border-input focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px]"
@@ -197,8 +186,8 @@ export function WebhookDialog({
 
               {expiration === "custom" ? (
                 <div className="space-y-2">
-                  <Label htmlFor="webhook-custom-hours">Hours until expiration</Label>
-                  <Input
+                  <label htmlFor="webhook-custom-hours">Hours until expiration</label>
+                  <TextField.Root
                     id="webhook-custom-hours"
                     type="number"
                     min={0.017}
@@ -261,8 +250,8 @@ export function WebhookDialog({
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label>Example Usage</Label>
-              <CopyButton value={exampleUsage} label="Copy" copiedLabel="Copied!" size="sm" />
+              <label>Example Usage</label>
+              <CopyButton value={exampleUsage} label="Copy" copiedLabel="Copied!" size="1" />
             </div>
             <pre className="bg-foreground text-background overflow-x-auto rounded-md p-3 font-mono text-xs break-words whitespace-pre-wrap">
               {exampleUsage}
@@ -298,7 +287,7 @@ export function WebhookDialog({
             <div className="space-y-2 rounded-md border p-3">
               <p className="font-medium">Need an API token?</p>
               <p className="text-muted-foreground text-xs">Manage your API tokens in Settings</p>
-              <Button asChild variant="outline" size="sm">
+              <Button asChild variant="outline" size="1">
                 <Link to="/api-keys/manage">
                   Manage API Keys
                   <ExternalLink className="size-4" />
@@ -308,12 +297,12 @@ export function WebhookDialog({
           ) : null}
         </div>
 
-        <DialogFooter>
+        <Flex justify="end" gap="3" mt="4">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Close
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </Flex>
+      </Dialog.Content>
+    </Dialog.Root>
   );
 }

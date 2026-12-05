@@ -4,12 +4,11 @@ import { ArrowLeft, KeyRound, Loader2, Plug, Shield, TriangleAlert } from "lucid
 import { api } from "@/lib/api";
 import { parseError, slugify } from "@/lib/utils";
 import { PageContainer, PageHeader } from "@/components/common/page-header";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import { Button } from "@radix-ui/themes";
+import { Badge } from "@radix-ui/themes";
+import { Box, Card, Flex, Heading, Text } from "@radix-ui/themes";
+import { TextField } from "@radix-ui/themes";
+import { Select } from "@radix-ui/themes";
 import { ServerLogo, serverLogoUrl } from "@/components/servers/server-logo";
 import { Switch } from "@/components/servers/switch";
 import { ToolSelector, type ToolSelectorTool } from "@/components/servers/tool-selector";
@@ -218,21 +217,21 @@ export default function ServersInstallPage() {
         description={`Install "${server.name}" to one of your profiles`}
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+      <Card variant="classic" size="2">
+        <Flex direction="column" gap="2">
+          <Heading as="h3" size="3" className="flex items-center gap-2">
             <ServerLogo src={serverLogoUrl(server)} name={server.name} className="h-6 w-10" />
             {server.name}
-          </CardTitle>
-          <CardDescription className="space-y-2">
+          </Heading>
+          <Text as="p" size="2" color="gray" className="space-y-2">
             {server.description ? <span className="block">{server.description}</span> : null}
             <span className="flex flex-wrap gap-2">
               <Badge variant="outline">{server.transport?.toUpperCase()}</Badge>
               <Badge variant="outline">{server.auth_type?.toUpperCase()}</Badge>
             </span>
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-5">
+          </Text>
+        </Flex>
+        <Box className="space-y-5">
           {server.auth_type === "oauth" ? (
             <div className="rounded-md border border-blue-200 bg-blue-50 p-4">
               <p className="flex items-center gap-2 text-sm font-medium text-blue-800">
@@ -258,33 +257,37 @@ export default function ServersInstallPage() {
           ) : null}
 
           <div className="space-y-2">
-            <Label htmlFor="profile-select">Install to Profile</Label>
-            <Select
-              id="profile-select"
-              value={form.profile_id}
-              className={errors.profile_id ? "border-destructive" : undefined}
-              onChange={(event) => setForm((prev) => ({ ...prev, profile_id: event.target.value }))}
+            <label htmlFor="profile-select">Install to Profile</label>
+            <Select.Root
+              value={form.profile_id || undefined}
+              onValueChange={(value) => setForm((prev) => ({ ...prev, profile_id: value }))}
             >
-              <option value="">Choose a profile...</option>
-              {profiles.map((profile) => {
-                const installedCount =
-                  profileDetail?.id === profile.id ? existingInstallations.length : 0;
-                return (
-                  <option key={profile.id} value={profile.id}>
-                    {profile.name}
-                    {installedCount > 0 ? ` — ${installedCount} installed` : ""}
-                  </option>
-                );
-              })}
-            </Select>
+              <Select.Trigger
+                id="profile-select"
+                placeholder="Choose a profile..."
+                className={errors.profile_id ? "border-destructive w-full" : "w-full"}
+              />
+              <Select.Content>
+                {profiles.map((profile) => {
+                  const installedCount =
+                    profileDetail?.id === profile.id ? existingInstallations.length : 0;
+                  return (
+                    <Select.Item key={profile.id} value={profile.id}>
+                      {profile.name}
+                      {installedCount > 0 ? ` — ${installedCount} installed` : ""}
+                    </Select.Item>
+                  );
+                })}
+              </Select.Content>
+            </Select.Root>
             {errors.profile_id ? (
               <p className="text-destructive text-sm">{errors.profile_id}</p>
             ) : null}
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="install-name">Installation Name</Label>
-            <Input
+            <label htmlFor="install-name">Installation Name</label>
+            <TextField.Root
               id="install-name"
               value={form.name}
               placeholder="e.g., my-weather-service"
@@ -303,7 +306,7 @@ export default function ServersInstallPage() {
 
           {form.allowed_tools.length > 0 ? (
             <div className="space-y-2">
-              <Label>Available Tools</Label>
+              <label>Available Tools</label>
               <p className="text-muted-foreground text-sm">
                 Select which tools you want to enable for this installation.
               </p>
@@ -329,7 +332,7 @@ export default function ServersInstallPage() {
 
           <div className="flex items-start justify-between gap-4 rounded-md border p-4">
             <div className="space-y-1">
-              <Label htmlFor="install-active">Activate immediately</Label>
+              <label htmlFor="install-active">Activate immediately</label>
               <p className="text-muted-foreground text-sm">
                 The installation is available to your agents as soon as it is created.
               </p>
@@ -354,7 +357,7 @@ export default function ServersInstallPage() {
                   <div key={installation.id} className="flex items-center gap-2 text-sm">
                     <span>{installation.name}</span>
                     {server.auth_type === "oauth" ? <Badge variant="outline">OAuth</Badge> : null}
-                    <Badge variant={installation.status === "active" ? "default" : "secondary"}>
+                    <Badge variant={installation.status === "active" ? "solid" : "soft"}>
                       {installation.status === "active" ? "Active" : "Installed"}
                     </Badge>
                   </div>
@@ -385,7 +388,7 @@ export default function ServersInstallPage() {
               Cancel
             </Button>
           </div>
-        </CardContent>
+        </Box>
       </Card>
     </PageContainer>
   );

@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@radix-ui/themes";
 
 export function Pagination({
   page,
@@ -29,7 +29,7 @@ export function Pagination({
       <div className="flex items-center gap-1">
         <Button
           variant="outline"
-          size="sm"
+          size="1"
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
         >
@@ -39,8 +39,8 @@ export function Pagination({
         {pages.map((pageNumber) => (
           <Button
             key={pageNumber}
-            variant={pageNumber === page ? "default" : "outline"}
-            size="sm"
+            variant={pageNumber === page ? "solid" : "outline"}
+            size="1"
             className="min-w-8"
             onClick={() => onPageChange(pageNumber)}
             aria-current={pageNumber === page ? "page" : undefined}
@@ -50,7 +50,7 @@ export function Pagination({
         ))}
         <Button
           variant="outline"
-          size="sm"
+          size="1"
           onClick={() => onPageChange(page + 1)}
           disabled={page >= totalPages}
         >

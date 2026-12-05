@@ -1,3 +1,4 @@
+import { Theme } from "@radix-ui/themes";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -176,12 +177,14 @@ beforeEach(() => {
 
 function renderAt(entry: string) {
   return render(
-    <MemoryRouter initialEntries={[entry]}>
-      <Routes>
-        <Route path="/admin/users/manage" element={<UsersManagePage />} />
-        <Route path="/admin/users/:userId" element={<UsersDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
+    <Theme>
+      <MemoryRouter initialEntries={[entry]}>
+        <Routes>
+          <Route path="/admin/users/manage" element={<UsersManagePage />} />
+          <Route path="/admin/users/:userId" element={<UsersDetailPage />} />
+        </Routes>
+      </MemoryRouter>
+    </Theme>,
   );
 }
 
@@ -202,7 +205,8 @@ describe("UsersManagePage", () => {
     await user.click(within(manageDialog).getByRole("button", { name: "Assign Role" }));
     const assignDialog = await screen.findByRole("dialog", { name: /Assign Role to Alice Doe/i });
     const select = within(assignDialog).getByLabelText("Select a role to assign");
-    await user.selectOptions(select, "r2");
+    await user.click(select);
+    await user.click(await screen.findByRole("option", { name: /Registry Manager/ }));
     await user.click(within(assignDialog).getByRole("button", { name: "Assign Role" }));
 
     await waitFor(() => {

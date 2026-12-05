@@ -1,14 +1,5 @@
 import type { ReactNode } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-
+import { Button, Dialog, Flex } from "@radix-ui/themes";
 export interface AgentInstructionContext {
   mcpUrl: string;
   profileName: string;
@@ -395,10 +386,10 @@ export function AgentInstructionsDialog({
   const agent = getAgent(agentKey ?? "mcp");
   const encodedConfig = btoa(JSON.stringify({ url: mcpUrl }));
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[80vh] max-w-2xl overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Content className="max-h-[80vh] max-w-2xl overflow-y-auto">
+        <Flex direction="column" gap="2">
+          <Dialog.Title className="flex items-center gap-2">
             <img
               src={`/agents/${agent.key}.svg`}
               alt=""
@@ -408,21 +399,21 @@ export function AgentInstructionsDialog({
               }}
             />
             Install MCP Server in {agent.name}
-          </DialogTitle>
-          <DialogDescription>
+          </Dialog.Title>
+          <Dialog.Description>
             Follow these steps to add this profile as an MCP server in {agent.name}
-          </DialogDescription>
-        </DialogHeader>
+          </Dialog.Description>
+        </Flex>
         <div className="modal-instructions">
           {agent.content({ mcpUrl, profileName, encodedConfig })}
         </div>
-        <DialogFooter>
+        <Flex justify="end" gap="3" mt="4">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Close
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </Flex>
+      </Dialog.Content>
+    </Dialog.Root>
   );
 }
 

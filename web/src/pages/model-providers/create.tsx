@@ -1,6 +1,6 @@
 import { Loader2, ShieldAlert } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Box, Card, Flex, Heading, Text } from "@radix-ui/themes";
 import { PageContainer } from "@/components/common/page-header";
 import { ModelProviderForm } from "@/components/model-providers/provider-form";
 import { useAuth } from "@/contexts/auth";
@@ -47,17 +47,21 @@ export default function ModelProvidersCreatePage() {
         </p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Provider Configuration</CardTitle>
-          <CardDescription>Add a new AI model provider to your account.</CardDescription>
-        </CardHeader>
-        <CardContent>
+      <Card variant="classic" size="2">
+        <Flex direction="column" gap="2">
+          <Heading as="h3" size="3">
+            Provider Configuration
+          </Heading>
+          <Text as="p" size="2" color="gray">
+            Add a new AI model provider to your account.
+          </Text>
+        </Flex>
+        <Box>
           <ModelProviderForm
             onSuccess={() => navigate("/model-providers/manage")}
             onCancel={() => navigate("/model-providers/manage")}
           />
-        </CardContent>
+        </Box>
       </Card>
     </PageContainer>
   );

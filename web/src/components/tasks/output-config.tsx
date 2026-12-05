@@ -1,9 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { ChevronDown, ChevronUp, Plus, X } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Badge } from "@radix-ui/themes";
+import { Button, IconButton } from "@radix-ui/themes";
+import { TextField } from "@radix-ui/themes";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DEFAULT_STRUCTURED_SCHEMA } from "@/components/tasks/types";
 import type { TaskWithMeta } from "@/components/tasks/types";
@@ -184,8 +183,8 @@ export function TaskOutputConfigPanel({
                   disabled={disabled}
                 >
                   <div className="space-y-2">
-                    <Label htmlFor="output-email">Email Address</Label>
-                    <Input
+                    <label htmlFor="output-email">Email Address</label>
+                    <TextField.Root
                       id="output-email"
                       type="email"
                       placeholder="you@example.com"
@@ -205,8 +204,8 @@ export function TaskOutputConfigPanel({
                 >
                   <div className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="output-webhook-url">Webhook URL</Label>
-                      <Input
+                      <label htmlFor="output-webhook-url">Webhook URL</label>
+                      <TextField.Root
                         id="output-webhook-url"
                         type="url"
                         placeholder="https://api.example.com/webhook"
@@ -217,19 +216,19 @@ export function TaskOutputConfigPanel({
                     </div>
 
                     <div className="space-y-2">
-                      <Label>Custom Headers (optional)</Label>
+                      <label>Custom Headers (optional)</label>
                       {rows.length > 0 ? (
                         <div className="space-y-2">
                           {rows.map((row) => (
                             <div key={row.id} className="flex items-center gap-2">
-                              <Input
+                              <TextField.Root
                                 aria-label="Header name"
                                 placeholder="Header name (e.g., Authorization)"
                                 value={row.key}
                                 disabled={disabled}
                                 onChange={(event) => updateRow(row.id, { key: event.target.value })}
                               />
-                              <Input
+                              <TextField.Root
                                 aria-label="Header value"
                                 placeholder="Header value"
                                 value={row.value}
@@ -238,16 +237,16 @@ export function TaskOutputConfigPanel({
                                   updateRow(row.id, { value: event.target.value })
                                 }
                               />
-                              <Button
+                              <IconButton
                                 type="button"
                                 variant="ghost"
-                                size="icon"
+
                                 aria-label="Remove header"
                                 disabled={disabled}
                                 onClick={() => removeRow(row.id)}
                               >
                                 <X className="size-4" />
-                              </Button>
+                              </IconButton>
                             </div>
                           ))}
                         </div>
@@ -255,7 +254,7 @@ export function TaskOutputConfigPanel({
                       <Button
                         type="button"
                         variant="outline"
-                        size="sm"
+                        size="1"
                         disabled={disabled}
                         onClick={addRow}
                       >
@@ -286,7 +285,7 @@ export function TaskOutputConfigPanel({
                   disabled={disabled}
                 >
                   <div className="space-y-2">
-                    <Label htmlFor="output-task">Target Task</Label>
+                    <label htmlFor="output-task">Target Task</label>
                     <select
                       id="output-task"
                       className="border-input focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50"
@@ -357,9 +356,7 @@ function ActionCard({
       >
         <div className="flex items-center justify-between gap-2">
           <span className="text-sm font-medium">{title}</span>
-          <Badge variant={selected ? "default" : "outline"}>
-            {selected ? "Selected" : "Select"}
-          </Badge>
+          <Badge variant={selected ? "solid" : "outline"}>{selected ? "Selected" : "Select"}</Badge>
         </div>
         <p className="text-muted-foreground mt-1 text-xs">{description}</p>
       </button>

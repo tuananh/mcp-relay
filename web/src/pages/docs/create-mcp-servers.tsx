@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, CheckCircle2, KeyRound, Server, ShieldCheck, TestTube2 } from "lucide-react";
 import { PageContainer, PageHeader } from "@/components/common/page-header";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@radix-ui/themes";
+import { Button } from "@radix-ui/themes";
+import { Box, Card, Flex, Heading, Text } from "@radix-ui/themes";
 
 export default function DocsCreateMcpServersPage() {
   return (
@@ -22,54 +22,66 @@ export default function DocsCreateMcpServersPage() {
       />
 
       <div className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader>
+        <Card variant="classic" size="2">
+          <Flex direction="column" gap="2">
             <Server className="text-muted-foreground mb-2 size-5" />
-            <CardTitle className="text-lg">1. Server details</CardTitle>
-            <CardDescription>
+            <Heading as="h3" size="3" className="text-lg">
+              1. Server details
+            </Heading>
+            <Text as="p" size="2" color="gray">
               Provide the server name, endpoint URL, and a description. The name must be unique in
               the registry.
-            </CardDescription>
-          </CardHeader>
+            </Text>
+          </Flex>
         </Card>
-        <Card>
-          <CardHeader>
+        <Card variant="classic" size="2">
+          <Flex direction="column" gap="2">
             <ShieldCheck className="text-muted-foreground mb-2 size-5" />
-            <CardTitle className="text-lg">2. Authentication</CardTitle>
-            <CardDescription>
+            <Heading as="h3" size="3" className="text-lg">
+              2. Authentication
+            </Heading>
+            <Text as="p" size="2" color="gray">
               Choose None, OAuth, or API Key depending on how the upstream MCP server protects its
               endpoint.
-            </CardDescription>
-          </CardHeader>
+            </Text>
+          </Flex>
         </Card>
-        <Card>
-          <CardHeader>
+        <Card variant="classic" size="2">
+          <Flex direction="column" gap="2">
             <TestTube2 className="text-muted-foreground mb-2 size-5" />
-            <CardTitle className="text-lg">3. Test the connection</CardTitle>
-            <CardDescription>
+            <Heading as="h3" size="3" className="text-lg">
+              3. Test the connection
+            </Heading>
+            <Text as="p" size="2" color="gray">
               Run the connection test to discover the tools the server exposes. Fix any
               authentication or networking errors before continuing.
-            </CardDescription>
-          </CardHeader>
+            </Text>
+          </Flex>
         </Card>
-        <Card>
-          <CardHeader>
+        <Card variant="classic" size="2">
+          <Flex direction="column" gap="2">
             <CheckCircle2 className="text-muted-foreground mb-2 size-5" />
-            <CardTitle className="text-lg">4. Submit for review</CardTitle>
-            <CardDescription>
+            <Heading as="h3" size="3" className="text-lg">
+              4. Submit for review
+            </Heading>
+            <Text as="p" size="2" color="gray">
               Submit the registration. A registry manager reviews the server metadata and approves
               or rejects it.
-            </CardDescription>
-          </CardHeader>
+            </Text>
+          </Flex>
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Authentication options</CardTitle>
-          <CardDescription>Pick the method that matches the upstream MCP server.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      <Card variant="classic" size="2">
+        <Flex direction="column" gap="2">
+          <Heading as="h3" size="3">
+            Authentication options
+          </Heading>
+          <Text as="p" size="2" color="gray">
+            Pick the method that matches the upstream MCP server.
+          </Text>
+        </Flex>
+        <Box className="space-y-4">
           <div className="space-y-2">
             <h3 className="flex items-center gap-2 text-sm font-semibold">
               <Server className="size-4" /> None
@@ -96,14 +108,16 @@ export default function DocsCreateMcpServersPage() {
               never displayed again.
             </p>
           </div>
-        </CardContent>
+        </Box>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Registration checklist</CardTitle>
-        </CardHeader>
-        <CardContent>
+      <Card variant="classic" size="2">
+        <Flex direction="column" gap="2">
+          <Heading as="h3" size="3">
+            Registration checklist
+          </Heading>
+        </Flex>
+        <Box>
           <ul className="space-y-2 text-sm">
             {[
               "The endpoint is reachable over HTTPS (localhost is allowed for development).",
@@ -118,11 +132,17 @@ export default function DocsCreateMcpServersPage() {
             ))}
           </ul>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Badge variant="secondary">Draft</Badge>
-            <Badge variant="secondary">Pending review</Badge>
-            <Badge variant="secondary">Published</Badge>
+            <Badge variant="soft" color="gray">
+              Draft
+            </Badge>
+            <Badge variant="soft" color="gray">
+              Pending review
+            </Badge>
+            <Badge variant="soft" color="gray">
+              Published
+            </Badge>
           </div>
-        </CardContent>
+        </Box>
       </Card>
     </PageContainer>
   );

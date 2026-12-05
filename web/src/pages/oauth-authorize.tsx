@@ -4,8 +4,8 @@ import { Check, CircleAlert, FileText, Shield, User } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { Button } from "@radix-ui/themes";
+import { Spinner } from "@radix-ui/themes";
 
 interface ConsentClient {
   id: string;

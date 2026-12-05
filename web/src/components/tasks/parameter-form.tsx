@@ -1,20 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { Braces, Play, Plus, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Button, Dialog, Flex, IconButton, TextField } from "@radix-ui/themes";
 import { Switch } from "@/components/tasks/ui";
 import type { MustacheField } from "@/components/tasks/mustache";
 import { cn } from "@/lib/utils";
-
 export type ParameterValues = Record<string, unknown>;
 
 function capitalize(name: string): string {
@@ -145,8 +134,8 @@ function FieldRenderer({
   if (field.kind === "string") {
     return (
       <div className="space-y-2">
-        <Label htmlFor={`param-${field.name}`}>{capitalize(field.name)}</Label>
-        <Input
+        <label htmlFor={`param-${field.name}`}>{capitalize(field.name)}</label>
+        <TextField.Root
           id={`param-${field.name}`}
           value={typeof value === "string" ? value : ""}
           placeholder={`Enter ${capitalize(field.name).toLowerCase()}`}
@@ -201,7 +190,7 @@ function FieldRenderer({
     <div className="rounded-lg border p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <p className="text-sm font-semibold">{capitalize(field.name)}</p>
-        <Button type="button" variant="outline" size="sm" onClick={addItem}>
+        <Button type="button" variant="outline" size="1" onClick={addItem}>
           <Plus className="size-4" />
           Add
         </Button>
@@ -216,18 +205,18 @@ function FieldRenderer({
             <div key={index} className={cn("space-y-3", index > 0 && "border-t pt-4")}>
               <div className="flex items-center justify-between">
                 <p className="text-muted-foreground text-xs font-medium">Item {index + 1}</p>
-                <Button
+                <IconButton
                   type="button"
                   variant="ghost"
-                  size="icon"
+
                   aria-label={`Remove item ${index + 1}`}
                   onClick={() => removeItem(index)}
                 >
                   <Trash2 className="size-4" />
-                </Button>
+                </IconButton>
               </div>
               {field.primitive ? (
-                <Input
+                <TextField.Root
                   aria-label={`Item ${index + 1}`}
                   value={typeof item === "string" ? item : ""}
                   onChange={(event) => updateItem(index, event.target.value)}
@@ -293,17 +282,17 @@ export function TaskParametersDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-h-[80vh] max-w-lg overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+    <Dialog.Root open={open} onOpenChange={handleOpenChange}>
+      <Dialog.Content className="max-h-[80vh] max-w-lg overflow-y-auto">
+        <Flex direction="column" gap="2">
+          <Dialog.Title className="flex items-center gap-2">
             <Braces className="size-5" />
             Task Parameters
-          </DialogTitle>
-          <DialogDescription>
+          </Dialog.Title>
+          <Dialog.Description>
             Provide parameters for <span className="text-foreground font-medium">{taskName}</span>
-          </DialogDescription>
-        </DialogHeader>
+          </Dialog.Description>
+        </Flex>
 
         <ParameterForm fields={fields} values={values} onChange={setValues} />
 
@@ -318,7 +307,7 @@ export function TaskParametersDialog({
           </div>
         ) : null}
 
-        <DialogFooter>
+        <Flex justify="end" gap="3" mt="4">
           <Button
             type="button"
             variant="outline"
@@ -335,9 +324,9 @@ export function TaskParametersDialog({
             )}
             Run Task
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </Flex>
+      </Dialog.Content>
+    </Dialog.Root>
   );
 }
 

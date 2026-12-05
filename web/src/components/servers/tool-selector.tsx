@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Select } from "@/components/ui/select";
+import { TextField } from "@radix-ui/themes";
+import { Badge } from "@radix-ui/themes";
+import { Select } from "@radix-ui/themes";
 import { Switch } from "@/components/servers/switch";
 import type { ToolMetadata } from "@/lib/types";
 
@@ -99,27 +99,29 @@ export function ToolSelector({
 
   return (
     <div className={cn("space-y-4", className)}>
-      <div className="relative">
-        <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-        <Input
-          value={search}
-          role="searchbox"
-          aria-label="Search tools by name, description, or parameters"
-          placeholder="Search tools..."
-          className="pr-10 pl-10"
-          onChange={(event) => setSearch(sanitizeQuery(event.target.value))}
-        />
+      <TextField.Root
+        value={search}
+        role="searchbox"
+        aria-label="Search tools by name, description, or parameters"
+        placeholder="Search tools..."
+        onChange={(event) => setSearch(sanitizeQuery(event.target.value))}
+      >
+        <TextField.Slot side="left">
+          <Search className="text-muted-foreground size-4" />
+        </TextField.Slot>
         {search ? (
-          <button
-            type="button"
-            aria-label="Clear search"
-            className="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2"
-            onClick={() => setSearch("")}
-          >
-            <X className="size-4" />
-          </button>
+          <TextField.Slot side="right">
+            <button
+              type="button"
+              aria-label="Clear search"
+              className="text-muted-foreground hover:text-foreground"
+              onClick={() => setSearch("")}
+            >
+              <X className="size-4" />
+            </button>
+          </TextField.Slot>
         ) : null}
-      </div>
+      </TextField.Root>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-4">
@@ -155,16 +157,17 @@ export function ToolSelector({
           {filtered.length > pageSize ? (
             <label className="text-muted-foreground flex items-center gap-1 text-sm">
               Show:
-              <Select
-                aria-label="Tools per page"
+              <Select.Root
                 value={String(pageSize)}
-                className="h-8 w-16"
-                onChange={(event) => setPageSize(Number(event.target.value))}
+                onValueChange={(value) => setPageSize(Number(value))}
               >
-                <option value="10">10</option>
-                <option value="25">25</option>
-                <option value="50">50</option>
-              </Select>
+                <Select.Trigger aria-label="Tools per page" className="h-8 w-16" />
+                <Select.Content>
+                  <Select.Item value="10">10</Select.Item>
+                  <Select.Item value="25">25</Select.Item>
+                  <Select.Item value="50">50</Select.Item>
+                </Select.Content>
+              </Select.Root>
             </label>
           ) : null}
         </div>
@@ -210,7 +213,7 @@ export function ToolSelector({
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <code className="text-sm font-semibold">{tool.name}</code>
-                      {tool.isNew ? <Badge variant="default">New</Badge> : null}
+                      {tool.isNew ? <Badge variant="solid">New</Badge> : null}
                     </div>
                     {displayDescription ? (
                       <p className="text-muted-foreground text-sm">

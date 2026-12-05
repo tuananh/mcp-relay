@@ -3,8 +3,8 @@ import { PanelLeft } from "lucide-react";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
+import { IconButton } from "@radix-ui/themes";
+import { Separator } from "@radix-ui/themes";
 import { cn } from "@/lib/utils";
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -36,24 +36,19 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex h-16 shrink-0 items-center gap-2 border-b px-2 md:px-4">
             <div className="flex min-w-0 items-center gap-2">
-              <Button
+              <IconButton
                 variant="ghost"
-                size="icon"
-                className="md:hidden"
-                aria-label="Open navigation"
-                onClick={() => setMobileOpen(true)}
-              >
-                <PanelLeft className="size-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="hidden md:inline-flex"
                 aria-label="Toggle navigation"
-                onClick={() => setCollapsed((value) => !value)}
+                onClick={() => {
+                  if (window.matchMedia("(min-width: 768px)").matches) {
+                    setCollapsed((value) => !value);
+                  } else {
+                    setMobileOpen(true);
+                  }
+                }}
               >
                 <PanelLeft className="size-4" />
-              </Button>
+              </IconButton>
               <Separator orientation="vertical" className="mr-2 h-4" />
               <Breadcrumbs />
             </div>

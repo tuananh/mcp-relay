@@ -1,24 +1,22 @@
 import { useState, type FormEvent } from "react";
 import { AlertTriangle, Check, KeyRound, Loader2, Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { PageContainer } from "@/components/common/page-header";
 import { CopyButton, Switch } from "@/components/tasks/ui";
 import { api } from "@/lib/api";
 import type { ApiKey } from "@/lib/types";
+import {
+  Box,
+  Button,
+  Callout,
+  Card,
+  Checkbox,
+  Dialog,
+  Flex,
+  Heading,
+  Text,
+  TextField,
+} from "@radix-ui/themes";
 
 interface FormErrors {
   name?: string;
@@ -98,18 +96,20 @@ export default function ApiKeysCreatePage() {
         </p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>API Key Details</CardTitle>
-          <CardDescription>
+      <Card variant="classic" size="2">
+        <Flex direction="column" gap="2">
+          <Heading as="h3" size="3">
+            API Key Details
+          </Heading>
+          <Text as="p" size="2" color="gray">
             Provide a name and expiration settings for your new API key.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+          </Text>
+        </Flex>
+        <Box>
           <form className="space-y-6" onSubmit={(event) => void handleSubmit(event)}>
             <div className="space-y-2">
-              <Label htmlFor="name">API Key Name</Label>
-              <Input
+              <label htmlFor="name">API Key Name</label>
+              <TextField.Root
                 id="name"
                 value={name}
                 placeholder="e.g., Production API Key"
@@ -123,7 +123,7 @@ export default function ApiKeysCreatePage() {
             </div>
 
             <div className="space-y-2">
-              <Label>Scopes</Label>
+              <label>Scopes</label>
               <div className="flex flex-wrap gap-6">
                 <div className="flex items-center gap-2">
                   <Checkbox
@@ -132,9 +132,9 @@ export default function ApiKeysCreatePage() {
                     checked={scopes.read}
                     onCheckedChange={(checked) => toggleScope("read", checked === true)}
                   />
-                  <Label htmlFor="scope-read" className="font-normal">
+                  <label htmlFor="scope-read" className="font-normal">
                     Read
-                  </Label>
+                  </label>
                 </div>
                 <div className="flex items-center gap-2">
                   <Checkbox
@@ -143,9 +143,9 @@ export default function ApiKeysCreatePage() {
                     checked={scopes.write}
                     onCheckedChange={(checked) => toggleScope("write", checked === true)}
                   />
-                  <Label htmlFor="scope-write" className="font-normal">
+                  <label htmlFor="scope-write" className="font-normal">
                     Write
-                  </Label>
+                  </label>
                 </div>
               </div>
               <p className="text-muted-foreground text-xs">
@@ -156,7 +156,7 @@ export default function ApiKeysCreatePage() {
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-4">
                 <div className="space-y-1">
-                  <Label htmlFor="neverExpires">Never expires</Label>
+                  <label htmlFor="neverExpires">Never expires</label>
                   <p className="text-muted-foreground text-xs">
                     Leave enabled if this key should not expire automatically.
                   </p>
@@ -175,8 +175,8 @@ export default function ApiKeysCreatePage() {
 
               {!neverExpires ? (
                 <div className="space-y-2">
-                  <Label htmlFor="expirationDate">Expiration Date</Label>
-                  <Input
+                  <label htmlFor="expirationDate">Expiration Date</label>
+                  <TextField.Root
                     id="expirationDate"
                     type="datetime-local"
                     value={expirationDate}
@@ -196,10 +196,12 @@ export default function ApiKeysCreatePage() {
             </div>
 
             {errors.api ? (
-              <Alert variant="destructive">
-                <AlertTriangle className="size-4" />
-                <AlertDescription>{errors.api}</AlertDescription>
-              </Alert>
+              <Callout.Root role="alert" color="red">
+                <Callout.Icon>
+                  <AlertTriangle className="size-4" />
+                </Callout.Icon>
+                <Callout.Text>{errors.api}</Callout.Text>
+              </Callout.Root>
             ) : null}
 
             <div>
@@ -213,27 +215,27 @@ export default function ApiKeysCreatePage() {
               </Button>
             </div>
           </form>
-        </CardContent>
+        </Box>
       </Card>
 
-      <Dialog open={successOpen} onOpenChange={setSuccessOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
+      <Dialog.Root open={successOpen} onOpenChange={setSuccessOpen}>
+        <Dialog.Content>
+          <Flex direction="column" gap="2">
+            <Dialog.Title className="flex items-center gap-2">
               <Check className="size-5" />
               API Key Created Successfully
-            </DialogTitle>
-            <DialogDescription>
+            </Dialog.Title>
+            <Dialog.Description>
               This is your new API key. Copy it now - you won&apos;t be able to see it again.
-            </DialogDescription>
-          </DialogHeader>
+            </Dialog.Description>
+          </Flex>
 
           <div className="space-y-2">
-            <Label htmlFor="new-api-key" className="sr-only">
+            <label htmlFor="new-api-key" className="sr-only">
               API Key
-            </Label>
+            </label>
             <div className="flex items-center gap-2">
-              <Input
+              <TextField.Root
                 id="new-api-key"
                 readOnly
                 value={apiKey?.key ?? ""}
@@ -249,9 +251,9 @@ export default function ApiKeysCreatePage() {
             </div>
           </div>
 
-          <DialogFooter className="sm:justify-start">
+          <Flex justify="end" gap="3" mt="4" className="sm:justify-start">
             <Button
-              variant="secondary"
+              variant="soft"
               onClick={() => {
                 setSuccessOpen(false);
                 navigate("/api-keys/manage");
@@ -259,9 +261,9 @@ export default function ApiKeysCreatePage() {
             >
               Continue to Manage API Keys
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </Flex>
+        </Dialog.Content>
+      </Dialog.Root>
     </PageContainer>
   );
 }

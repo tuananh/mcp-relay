@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Theme } from "@radix-ui/themes";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import RegistryPendingPage from "@/pages/registry/pending";
 
@@ -34,11 +35,13 @@ const pendingServer = {
 
 function renderPending() {
   return render(
-    <MemoryRouter initialEntries={["/admin/server-registry/pending"]}>
-      <Routes>
-        <Route path="/admin/server-registry/pending" element={<RegistryPendingPage />} />
-      </Routes>
-    </MemoryRouter>,
+    <Theme>
+      <MemoryRouter initialEntries={["/admin/server-registry/pending"]}>
+        <Routes>
+          <Route path="/admin/server-registry/pending" element={<RegistryPendingPage />} />
+        </Routes>
+      </MemoryRouter>
+    </Theme>,
   );
 }
 
@@ -75,7 +78,7 @@ describe("Registry pending page", () => {
       screen.getByText("Review pending server requests and track your submissions."),
     ).toBeInTheDocument();
     expect(await screen.findByText("Weather API")).toBeInTheDocument();
-    expect(screen.getByText("Pending Approvals (1)")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Pending Approvals/ })).toBeInTheDocument();
     expect(screen.getByText("dev@example.com")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Approve" }));

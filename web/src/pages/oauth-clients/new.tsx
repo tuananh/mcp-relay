@@ -7,7 +7,7 @@ import { useOAuthClientCredentials } from "@/contexts/oauth-credentials";
 import { emptyOAuthClientForm, type OAuthClientFormValues } from "@/components/oauth/types";
 import { OAuthClientForm } from "@/components/oauth/client-form";
 import { PageContainer, PageHeader } from "@/components/common/page-header";
-import { Button } from "@/components/ui/button";
+import { Button } from "@radix-ui/themes";
 
 interface CreateClientResponse {
   id: string;
@@ -47,7 +47,7 @@ export default function OAuthClientsNewPage() {
 
   return (
     <PageContainer>
-      <Button variant="ghost" size="sm" asChild className="self-start">
+      <Button variant="ghost" size="1" asChild className="self-start">
         <Link to="/admin/oauth/clients">
           <ArrowLeft className="size-4" />
           Back to OAuth Clients

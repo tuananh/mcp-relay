@@ -1,31 +1,32 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDown, ArrowUp, Loader2, Pencil, Search, TriangleAlert, Trash2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Eye,
+  Loader2,
+  Pencil,
+  Search,
+  TriangleAlert,
+  Trash2,
+} from "lucide-react";
 import { api } from "@/lib/api";
 import { parseError } from "@/lib/utils";
 import { PageContainer, PageHeader } from "@/components/common/page-header";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { CAPABILITIES, useRBAC } from "@/contexts/rbac";
 import type { RegistryServer } from "@/components/servers/types";
+import {
+  Badge,
+  Box,
+  Button,
+  Card,
+  Dialog,
+  Flex,
+  Heading,
+  Table,
+  Text,
+  TextField,
+} from "@radix-ui/themes";
 
 type SortKey = "name" | "auth_type" | "submitter_username" | "modified_at";
 type SortDirection = "asc" | "desc";
@@ -174,29 +175,32 @@ export default function RegistryManagePage() {
             </div>
           ) : null}
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Approved Servers ({filtered.length})</CardTitle>
-              <CardDescription>
+          <Card variant="classic" size="2">
+            <Flex direction="column" gap="2">
+              <Heading as="h3" size="3">
+                Approved Servers ({filtered.length})
+              </Heading>
+              <Text as="p" size="2" color="gray">
                 All servers that have been reviewed and approved for use.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="relative max-w-md">
-                <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-                <Input
-                  value={search}
-                  className="pl-9"
-                  placeholder="Search servers by name, description, or submitter..."
-                  aria-label="Search servers"
-                  onChange={(event) => setSearch(event.target.value)}
-                />
-              </div>
+              </Text>
+            </Flex>
+            <Box className="space-y-4">
+              <TextField.Root
+                value={search}
+                className="max-w-md"
+                placeholder="Search servers by name, description, or submitter..."
+                aria-label="Search servers"
+                onChange={(event) => setSearch(event.target.value)}
+              >
+                <TextField.Slot>
+                  <Search className="text-muted-foreground size-4" />
+                </TextField.Slot>
+              </TextField.Root>
 
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>
+              <Table.Root>
+                <Table.Header>
+                  <Table.Row>
+                    <Table.ColumnHeaderCell>
                       <button
                         type="button"
                         className="flex items-center gap-1"
@@ -205,8 +209,8 @@ export default function RegistryManagePage() {
                         Name
                         {sortIcon("name")}
                       </button>
-                    </TableHead>
-                    <TableHead>
+                    </Table.ColumnHeaderCell>
+                    <Table.ColumnHeaderCell>
                       <button
                         type="button"
                         className="flex items-center gap-1"
@@ -215,8 +219,8 @@ export default function RegistryManagePage() {
                         Auth Type
                         {sortIcon("auth_type")}
                       </button>
-                    </TableHead>
-                    <TableHead>
+                    </Table.ColumnHeaderCell>
+                    <Table.ColumnHeaderCell>
                       <button
                         type="button"
                         className="flex items-center gap-1"
@@ -225,8 +229,8 @@ export default function RegistryManagePage() {
                         Submitted By
                         {sortIcon("submitter_username")}
                       </button>
-                    </TableHead>
-                    <TableHead>
+                    </Table.ColumnHeaderCell>
+                    <Table.ColumnHeaderCell>
                       <button
                         type="button"
                         className="flex items-center gap-1"
@@ -235,14 +239,14 @@ export default function RegistryManagePage() {
                         Updated At
                         {sortIcon("modified_at")}
                       </button>
-                    </TableHead>
-                    <TableHead>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+                    </Table.ColumnHeaderCell>
+                    <Table.ColumnHeaderCell>Actions</Table.ColumnHeaderCell>
+                  </Table.Row>
+                </Table.Header>
+                <Table.Body>
                   {paginated.map((server) => (
-                    <TableRow key={server.id}>
-                      <TableCell>
+                    <Table.Row key={server.id}>
+                      <Table.Cell>
                         <Link
                           to={`/admin/server-registry/servers/${server.id}`}
                           className="font-medium underline underline-offset-4"
@@ -254,23 +258,26 @@ export default function RegistryManagePage() {
                             {server.description}
                           </p>
                         ) : null}
-                      </TableCell>
-                      <TableCell>
+                      </Table.Cell>
+                      <Table.Cell>
                         <AuthBadge authType={server.auth_type} />
-                      </TableCell>
-                      <TableCell>
+                      </Table.Cell>
+                      <Table.Cell>
                         <p>{server.submitter_username || "Unknown"}</p>
                         <p className="text-muted-foreground text-sm">{server.submitter_email}</p>
-                      </TableCell>
-                      <TableCell className="text-sm">
+                      </Table.Cell>
+                      <Table.Cell className="text-sm">
                         {formatUpdatedAt(server.modified_at)}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Button variant="outline" size="sm" asChild>
-                            <Link to={`/admin/server-registry/servers/${server.id}`}>View</Link>
+                      </Table.Cell>
+                      <Table.Cell>
+                        <div className="flex flex-wrap items-center gap-5">
+                          <Button variant="soft" color="gray" size="1" asChild>
+                            <Link to={`/admin/server-registry/servers/${server.id}`}>
+                              <Eye />
+                              View
+                            </Link>
                           </Button>
-                          <Button variant="outline" size="sm" asChild>
+                          <Button variant="soft" color="gray" size="1" asChild>
                             <Link to={`/mcp-servers/register?edit=${server.id}`}>
                               <Pencil />
                               Edit
@@ -278,19 +285,21 @@ export default function RegistryManagePage() {
                           </Button>
                           {canDelete ? (
                             <Button
-                              variant="destructive"
-                              size="sm"
+                              variant="soft"
+                              color="red"
+                              size="1"
                               onClick={() => setPendingDelete(server)}
                             >
+                              <Trash2 />
                               Delete
                             </Button>
                           ) : null}
                         </div>
-                      </TableCell>
-                    </TableRow>
+                      </Table.Cell>
+                    </Table.Row>
                   ))}
-                </TableBody>
-              </Table>
+                </Table.Body>
+              </Table.Root>
 
               {paginated.length === 0 ? (
                 <p className="text-muted-foreground py-6 text-center text-sm">
@@ -309,7 +318,7 @@ export default function RegistryManagePage() {
                   <div className="flex items-center gap-2">
                     <Button
                       variant="outline"
-                      size="sm"
+                      size="1"
                       disabled={currentPage === 1}
                       onClick={() => setPage(currentPage - 1)}
                     >
@@ -320,7 +329,7 @@ export default function RegistryManagePage() {
                     </span>
                     <Button
                       variant="outline"
-                      size="sm"
+                      size="1"
                       disabled={currentPage === totalPages}
                       onClick={() => setPage(currentPage + 1)}
                     >
@@ -329,27 +338,27 @@ export default function RegistryManagePage() {
                   </div>
                 </div>
               ) : null}
-            </CardContent>
+            </Box>
           </Card>
         </>
       )}
 
-      <Dialog
+      <Dialog.Root
         open={pendingDelete !== null}
         onOpenChange={(open) => {
           if (!open) setPendingDelete(null);
         }}
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
+        <Dialog.Content>
+          <Flex direction="column" gap="2">
+            <Dialog.Title className="flex items-center gap-2">
               <Trash2 className="size-5" />
               Delete Server
-            </DialogTitle>
-            <DialogDescription>
+            </Dialog.Title>
+            <Dialog.Description>
               Are you sure you want to delete <strong>{pendingDelete?.name}</strong>?
-            </DialogDescription>
-          </DialogHeader>
+            </Dialog.Description>
+          </Flex>
           <div className="space-y-2 text-sm">
             <p className="text-destructive">
               <strong>Warning:</strong> This action will impact any active Profiles that have this
@@ -357,16 +366,16 @@ export default function RegistryManagePage() {
             </p>
             <p className="font-medium">This action cannot be undone.</p>
           </div>
-          <DialogFooter>
+          <Flex justify="end" gap="3" mt="4">
             <Button variant="outline" disabled={deleting} onClick={() => setPendingDelete(null)}>
               Cancel
             </Button>
-            <Button variant="destructive" disabled={deleting} onClick={() => void deleteServer()}>
+            <Button color="red" disabled={deleting} onClick={() => void deleteServer()}>
               {deleting ? "Deleting..." : "Delete Server"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </Flex>
+        </Dialog.Content>
+      </Dialog.Root>
     </PageContainer>
   );
 }

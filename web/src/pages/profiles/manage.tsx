@@ -18,25 +18,19 @@ import { api } from "@/lib/api";
 import { formatDate, parseError } from "@/lib/utils";
 import { PageContainer, PageHeader } from "@/components/common/page-header";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import type { McpServer, Profile } from "@/lib/types";
+import {
+  Badge,
+  Box,
+  Button,
+  Card,
+  DropdownMenu,
+  Flex,
+  Heading,
+  IconButton,
+  Table,
+  Text,
+} from "@radix-ui/themes";
 
 export default function ProfilesManagePage() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -123,7 +117,7 @@ export default function ProfilesManagePage() {
           {error}
         </div>
       ) : (
-        <Card>
+        <Card variant="classic" size="2">
           <div className="border-b px-6">
             <nav className="flex gap-4">
               <button
@@ -134,13 +128,15 @@ export default function ProfilesManagePage() {
               </button>
             </nav>
           </div>
-          <CardHeader>
-            <CardTitle>Your Profiles</CardTitle>
-            <CardDescription>
+          <Flex direction="column" gap="2">
+            <Heading as="h3" size="3">
+              Your Profiles
+            </Heading>
+            <Text as="p" size="2" color="gray">
               Manage your profile configurations and server installations
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+            </Text>
+          </Flex>
+          <Box>
             {profiles.length === 0 ? (
               <div className="flex flex-col items-center justify-center gap-4 py-10 text-center">
                 <Users className="text-muted-foreground mx-auto mb-1 h-12 w-12" />
@@ -158,23 +154,23 @@ export default function ProfilesManagePage() {
                 </Button>
               </div>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Profile</TableHead>
-                    <TableHead>Servers</TableHead>
-                    <TableHead>Visibility</TableHead>
-                    <TableHead>Created</TableHead>
-                    <TableHead className="w-[70px]" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+              <Table.Root>
+                <Table.Header>
+                  <Table.Row>
+                    <Table.ColumnHeaderCell>Profile</Table.ColumnHeaderCell>
+                    <Table.ColumnHeaderCell>Servers</Table.ColumnHeaderCell>
+                    <Table.ColumnHeaderCell>Visibility</Table.ColumnHeaderCell>
+                    <Table.ColumnHeaderCell>Created</Table.ColumnHeaderCell>
+                    <Table.ColumnHeaderCell className="w-[70px]" />
+                  </Table.Row>
+                </Table.Header>
+                <Table.Body>
                   {profiles.map((profile) => {
                     const total = Number(profile.server_count ?? 0);
                     const active = Number(profile.enabled_server_count ?? 0);
                     return (
-                      <TableRow key={profile.id}>
-                        <TableCell>
+                      <Table.Row key={profile.id}>
+                        <Table.Cell>
                           <Link
                             to={`/profiles/${profile.id}`}
                             className="text-primary cursor-pointer font-medium hover:underline"
@@ -184,14 +180,16 @@ export default function ProfilesManagePage() {
                           {profile.description ? (
                             <p className="text-muted-foreground text-sm">{profile.description}</p>
                           ) : null}
-                        </TableCell>
-                        <TableCell>
+                        </Table.Cell>
+                        <Table.Cell>
                           <div className="flex flex-wrap items-center gap-2">
-                            <Badge variant="secondary">{total} total</Badge>
-                            {active > 0 ? <Badge variant="default">{active} active</Badge> : null}
+                            <Badge variant="soft" color="gray">
+                              {total} total
+                            </Badge>
+                            {active > 0 ? <Badge variant="solid">{active} active</Badge> : null}
                           </div>
-                        </TableCell>
-                        <TableCell>
+                        </Table.Cell>
+                        <Table.Cell>
                           <span className="text-muted-foreground inline-flex items-center gap-1.5 text-sm">
                             {profile.is_public ? (
                               <>
@@ -205,31 +203,31 @@ export default function ProfilesManagePage() {
                               </>
                             )}
                           </span>
-                        </TableCell>
-                        <TableCell className="text-muted-foreground text-sm">
+                        </Table.Cell>
+                        <Table.Cell className="text-muted-foreground text-sm">
                           {formatDate(profile.created_at)}
-                        </TableCell>
-                        <TableCell>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" aria-label="Profile actions">
+                        </Table.Cell>
+                        <Table.Cell>
+                          <DropdownMenu.Root>
+                            <DropdownMenu.Trigger>
+                              <IconButton variant="ghost" aria-label="Profile actions">
                                 <MoreHorizontal />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem asChild>
+                              </IconButton>
+                            </DropdownMenu.Trigger>
+                            <DropdownMenu.Content align="end">
+                              <DropdownMenu.Item asChild>
                                 <Link to={`/profiles/${profile.id}`}>
                                   <Eye />
                                   View Details
                                 </Link>
-                              </DropdownMenuItem>
-                              <DropdownMenuItem asChild>
+                              </DropdownMenu.Item>
+                              <DropdownMenu.Item asChild>
                                 <Link to={`/profiles/${profile.id}/edit`}>
                                   <Pencil />
                                   Edit Profile
                                 </Link>
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => void toggleProfileState(profile)}>
+                              </DropdownMenu.Item>
+                              <DropdownMenu.Item onClick={() => void toggleProfileState(profile)}>
                                 {Number(profile.enabled_server_count ?? 0) === 0 ? (
                                   <>
                                     <Power />
@@ -241,29 +239,29 @@ export default function ProfilesManagePage() {
                                     Deactivate
                                   </>
                                 )}
-                              </DropdownMenuItem>
+                              </DropdownMenu.Item>
                               {profile.name !== "default" ? (
                                 <>
-                                  <DropdownMenuSeparator />
-                                  <DropdownMenuItem
+                                  <DropdownMenu.Separator />
+                                  <DropdownMenu.Item
                                     className="text-destructive"
                                     onClick={() => setPendingDelete(profile)}
                                   >
                                     <Trash2 />
                                     Delete
-                                  </DropdownMenuItem>
+                                  </DropdownMenu.Item>
                                 </>
                               ) : null}
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      </TableRow>
+                            </DropdownMenu.Content>
+                          </DropdownMenu.Root>
+                        </Table.Cell>
+                      </Table.Row>
                     );
                   })}
-                </TableBody>
-              </Table>
+                </Table.Body>
+              </Table.Root>
             )}
-          </CardContent>
+          </Box>
         </Card>
       )}
 

@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Theme } from "@radix-ui/themes";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ProfilesManagePage from "@/pages/profiles/manage";
 import ProfilesCreatePage from "@/pages/profiles/create";
@@ -17,13 +18,15 @@ function jsonResponse(data: unknown, status = 200): Response {
 
 function renderAt(path: string) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/profiles/manage" element={<ProfilesManagePage />} />
-        <Route path="/profiles/create" element={<ProfilesCreatePage />} />
-        <Route path="/profiles/manage-landing" element={<div>manage landing</div>} />
-      </Routes>
-    </MemoryRouter>,
+    <Theme>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/profiles/manage" element={<ProfilesManagePage />} />
+          <Route path="/profiles/create" element={<ProfilesCreatePage />} />
+          <Route path="/profiles/manage-landing" element={<div>manage landing</div>} />
+        </Routes>
+      </MemoryRouter>
+    </Theme>,
   );
 }
 
@@ -203,11 +206,13 @@ describe("Profile detail page", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     render(
-      <MemoryRouter initialEntries={["/profiles/p1?install_success=true&server=Weather%20API"]}>
-        <Routes>
-          <Route path="/profiles/:profileId" element={<ProfileDetailPage />} />
-        </Routes>
-      </MemoryRouter>,
+      <Theme>
+        <MemoryRouter initialEntries={["/profiles/p1?install_success=true&server=Weather%20API"]}>
+          <Routes>
+            <Route path="/profiles/:profileId" element={<ProfileDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </Theme>,
     );
 
     expect(await screen.findByRole("heading", { name: "default" })).toBeInTheDocument();

@@ -1,15 +1,21 @@
 import { useState, type ReactNode } from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { AlertDialog, Button, Flex } from "@radix-ui/themes";
+
+type ConfirmVariant = "default" | "destructive" | "outline" | "secondary" | "ghost" | "link";
+type ConfirmSize = "default" | "sm" | "lg" | "icon";
+
+function buttonVariant(variant: ConfirmVariant) {
+  if (variant === "default" || variant === "destructive") return "solid" as const;
+  if (variant === "secondary") return "soft" as const;
+  if (variant === "link") return "ghost" as const;
+  return variant;
+}
+
+function buttonSize(size: ConfirmSize) {
+  if (size === "sm") return "1" as const;
+  if (size === "lg") return "3" as const;
+  return "2" as const;
+}
 
 export function ConfirmDialog({
   open,
@@ -34,36 +40,39 @@ export function ConfirmDialog({
 }) {
   const [busy, setBusy] = useState(false);
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          {description ? <AlertDialogDescription>{description}</AlertDialogDescription> : null}
-        </AlertDialogHeader>
-        {children}
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>{cancelLabel}</AlertDialogCancel>
-          <AlertDialogAction
-            className={
-              destructive ? "bg-destructive text-white hover:bg-destructive/90" : undefined
-            }
-            disabled={busy}
-            onClick={async (event) => {
-              event.preventDefault();
-              setBusy(true);
-              try {
-                await onConfirm();
-                onOpenChange(false);
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            {busy ? "Working…" : confirmLabel}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
+      <AlertDialog.Content maxWidth="450px">
+        <Flex direction="column" gap="4">
+          <AlertDialog.Title>{title}</AlertDialog.Title>
+          {description ? <AlertDialog.Description>{description}</AlertDialog.Description> : null}
+          {children}
+          <Flex gap="3" justify="end" mt="2">
+            <AlertDialog.Cancel disabled={busy}>
+              <Button variant="soft" color="gray" disabled={busy}>
+                {cancelLabel}
+              </Button>
+            </AlertDialog.Cancel>
+            <AlertDialog.Action disabled={busy}>
+              <Button
+                color={destructive ? "red" : undefined}
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    await onConfirm();
+                    onOpenChange(false);
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                {busy ? "Working…" : confirmLabel}
+              </Button>
+            </AlertDialog.Action>
+          </Flex>
+        </Flex>
+      </AlertDialog.Content>
+    </AlertDialog.Root>
   );
 }
 
@@ -83,13 +92,18 @@ export function ConfirmButton({
   children: ReactNode;
   destructive?: boolean;
   confirmLabel?: string;
-  variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link";
-  size?: "default" | "sm" | "lg" | "icon";
+  variant?: ConfirmVariant;
+  size?: ConfirmSize;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant={variant} size={size} onClick={() => setOpen(true)}>
+      <Button
+        variant={buttonVariant(variant)}
+        size={buttonSize(size)}
+        color={variant === "destructive" ? "red" : undefined}
+        onClick={() => setOpen(true)}
+      >
         {children}
       </Button>
       <ConfirmDialog

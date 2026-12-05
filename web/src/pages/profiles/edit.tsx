@@ -4,12 +4,11 @@ import { ArrowLeft, Loader2, Save } from "lucide-react";
 import { api } from "@/lib/api";
 import { parseError } from "@/lib/utils";
 import { PageContainer, PageHeader } from "@/components/common/page-header";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Spinner } from "@/components/ui/spinner";
+import { Button } from "@radix-ui/themes";
+import { Box, Card, Flex, Heading, Text } from "@radix-ui/themes";
+import { TextField } from "@radix-ui/themes";
+import { TextArea } from "@radix-ui/themes";
+import { Spinner } from "@radix-ui/themes";
 import { Switch } from "@/components/profiles/switch";
 import { validateProfileName } from "@/components/profiles/validation";
 import type { Profile } from "@/lib/types";
@@ -113,12 +112,16 @@ export default function ProfilesEditPage() {
         }
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Profile Settings</CardTitle>
-          <CardDescription>Modify your profile configuration below.</CardDescription>
-        </CardHeader>
-        <CardContent>
+      <Card variant="classic" size="2">
+        <Flex direction="column" gap="2">
+          <Heading as="h3" size="3">
+            Profile Settings
+          </Heading>
+          <Text as="p" size="2" color="gray">
+            Modify your profile configuration below.
+          </Text>
+        </Flex>
+        <Box>
           {error ? (
             <div
               role="alert"
@@ -130,8 +133,8 @@ export default function ProfilesEditPage() {
 
           <form onSubmit={handleSubmit} className="space-y-6" noValidate>
             <div className="space-y-2">
-              <Label htmlFor="name">Profile Name</Label>
-              <Input
+              <label htmlFor="name">Profile Name</label>
+              <TextField.Root
                 id="name"
                 value={name}
                 placeholder="e.g., development-setup"
@@ -153,8 +156,8 @@ export default function ProfilesEditPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="description">Description (Optional)</Label>
-              <Textarea
+              <label htmlFor="description">Description (Optional)</label>
+              <TextArea
                 id="description"
                 rows={3}
                 value={description}
@@ -169,7 +172,7 @@ export default function ProfilesEditPage() {
 
             <div className="flex items-start justify-between gap-4 rounded-md border p-4">
               <div className="space-y-1">
-                <Label htmlFor="public">Make Public</Label>
+                <label htmlFor="public">Make Public</label>
                 <p className="text-muted-foreground text-sm">
                   Public profiles can be viewed and used as templates by other users.
                 </p>
@@ -197,7 +200,7 @@ export default function ProfilesEditPage() {
               </Button>
             </div>
           </form>
-        </CardContent>
+        </Box>
       </Card>
     </PageContainer>
   );

@@ -148,6 +148,7 @@ type ValidationResult struct {
 	Valid            bool
 	Message          string
 	ProviderResponse string
+	Models           []string
 }
 
 // Validate performs a minimal generation to verify credentials. It mirrors
@@ -189,7 +190,79 @@ func Validate(ctx context.Context, p Provider) ValidationResult {
 		}
 		return result
 	}
-	return ValidationResult{Valid: true, Message: "Provider configuration is valid"}
+	return ValidationResult{
+		Valid:   true,
+		Message: "Provider configuration is valid",
+		Models:  ListModels(ctx, p),
+	}
+}
+
+// ListModels returns the models exposed by the provider. Providers that do not
+// offer a simple model-list endpoint return nil.
+func ListModels(ctx context.Context, p Provider) []string {
+	var endpoint string
+	headers := map[string]string{}
+	switch p.Type {
+	case "openai", "openai-compatible":
+		base := p.BaseURL
+		if base == "" {
+			base = "https://api.openai.com/v1"
+		}
+		base = strings.TrimRight(base, "/")
+		base = strings.TrimSuffix(base, "/chat/completions")
+		endpoint = base + "/models"
+		headers["Authorization"] = "Bearer " + p.Secrets.Key
+	case "anthropic":
+		base := p.BaseURL
+		if base == "" {
+			base = "https://api.anthropic.com"
+		}
+		base = strings.TrimRight(base, "/")
+		base = strings.TrimSuffix(base, "/v1/messages")
+		endpoint = base + "/v1/models"
+		headers["x-api-key"] = p.Secrets.Key
+		headers["anthropic-version"] = "2023-06-01"
+	default:
+		return nil
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return nil
+	}
+	for key, value := range headers {
+		req.Header.Set(key, value)
+	}
+	client := &http.Client{Timeout: 15 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil
+	}
+	var payload struct {
+		Data []struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&payload); err != nil {
+		return nil
+	}
+	seen := map[string]bool{}
+	models := make([]string, 0, len(payload.Data))
+	for _, item := range payload.Data {
+		if item.ID == "" || seen[item.ID] {
+			continue
+		}
+		seen[item.ID] = true
+		models = append(models, item.ID)
+	}
+	if len(models) > 200 {
+		models = models[:200]
+	}
+	return models
 }
 
 type httpStatusError struct {

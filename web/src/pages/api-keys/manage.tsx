@@ -1,17 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Plus, Trash2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Badge } from "@radix-ui/themes";
+import { Button, IconButton } from "@radix-ui/themes";
+import { Box, Card, Flex, Heading, Text } from "@radix-ui/themes";
+import { Table } from "@radix-ui/themes";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { PageContainer } from "@/components/common/page-header";
 import { api } from "@/lib/api";
@@ -26,12 +19,12 @@ function formatDate(value?: string | null): string {
 
 function keyStatus(key: ApiKey): {
   label: string;
-  variant: "destructive" | "secondary" | "outline";
+  variant: "soft" | "outline";
 } {
-  if (key.is_expired) return { label: "Expired", variant: "destructive" };
+  if (key.is_expired) return { label: "Expired", variant: "soft" };
   if (key.expires_at) {
     const days = Math.ceil((new Date(key.expires_at).getTime() - Date.now()) / 86400000);
-    if (days <= 30) return { label: "Expires Soon", variant: "secondary" };
+    if (days <= 30) return { label: "Expires Soon", variant: "soft" };
   }
   return { label: "Active", variant: "outline" };
 }
@@ -103,54 +96,56 @@ export default function ApiKeysManagePage() {
       {error ? (
         <div className="text-destructive flex items-center justify-center gap-2 py-8 text-sm">
           <span>Error: {error}</span>
-          <Button variant="outline" size="sm" onClick={() => void fetchApiKeys()}>
+          <Button variant="outline" size="1" onClick={() => void fetchApiKeys()}>
             Retry
           </Button>
         </div>
       ) : null}
 
       {!error ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Your API Keys</CardTitle>
-            <CardDescription>
+        <Card variant="classic" size="2">
+          <Flex direction="column" gap="2">
+            <Heading as="h3" size="3">
+              Your API Keys
+            </Heading>
+            <Text as="p" size="2" color="gray">
               {apiKeys.length === 0
                 ? "You don't have any API keys yet. Create one to get started."
                 : `You have ${apiKeys.length} API key${apiKeys.length !== 1 ? "s" : ""}.`}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+            </Text>
+          </Flex>
+          <Box>
             {apiKeys.length === 0 ? (
               <div className="flex flex-col items-center gap-3 py-10 text-center">
                 <p className="text-muted-foreground text-sm">No API keys found</p>
-                <Button asChild variant="outline" size="sm">
+                <Button asChild variant="outline" size="1">
                   <Link to="/api-keys/create">Create your first API key</Link>
                 </Button>
               </div>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Scopes</TableHead>
-                    <TableHead>Created</TableHead>
-                    <TableHead>Last Used</TableHead>
-                    <TableHead>Expires</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+              <Table.Root>
+                <Table.Header>
+                  <Table.Row>
+                    <Table.ColumnHeaderCell>Name</Table.ColumnHeaderCell>
+                    <Table.ColumnHeaderCell>Scopes</Table.ColumnHeaderCell>
+                    <Table.ColumnHeaderCell>Created</Table.ColumnHeaderCell>
+                    <Table.ColumnHeaderCell>Last Used</Table.ColumnHeaderCell>
+                    <Table.ColumnHeaderCell>Expires</Table.ColumnHeaderCell>
+                    <Table.ColumnHeaderCell>Status</Table.ColumnHeaderCell>
+                    <Table.ColumnHeaderCell className="text-right">Actions</Table.ColumnHeaderCell>
+                  </Table.Row>
+                </Table.Header>
+                <Table.Body>
                   {apiKeys.map((key) => {
                     const status = keyStatus(key);
                     return (
-                      <TableRow key={key.id}>
-                        <TableCell className="font-medium">{key.name}</TableCell>
-                        <TableCell>
+                      <Table.Row key={key.id}>
+                        <Table.Cell className="font-medium">{key.name}</Table.Cell>
+                        <Table.Cell>
                           <div className="flex flex-wrap gap-1">
                             {(key.scopes ?? []).length > 0 ? (
                               key.scopes.map((scope) => (
-                                <Badge key={scope} variant="secondary">
+                                <Badge key={scope} variant="soft">
                                   {scope}
                                 </Badge>
                               ))
@@ -158,36 +153,36 @@ export default function ApiKeysManagePage() {
                               <span className="text-muted-foreground text-xs">None</span>
                             )}
                           </div>
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">
+                        </Table.Cell>
+                        <Table.Cell className="text-muted-foreground">
                           {formatDate(key.created_at)}
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">
+                        </Table.Cell>
+                        <Table.Cell className="text-muted-foreground">
                           {formatDate(key.last_used_at)}
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">
+                        </Table.Cell>
+                        <Table.Cell className="text-muted-foreground">
                           {formatDate(key.expires_at)}
-                        </TableCell>
-                        <TableCell>
+                        </Table.Cell>
+                        <Table.Cell>
                           <Badge variant={status.variant}>{status.label}</Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button
+                        </Table.Cell>
+                        <Table.Cell className="text-right">
+                          <IconButton
                             variant="ghost"
-                            size="icon"
+
                             aria-label={`Delete ${key.name}`}
                             onClick={() => setDeleteTarget(key)}
                           >
                             <Trash2 className="text-destructive size-4" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
+                          </IconButton>
+                        </Table.Cell>
+                      </Table.Row>
                     );
                   })}
-                </TableBody>
-              </Table>
+                </Table.Body>
+              </Table.Root>
             )}
-          </CardContent>
+          </Box>
         </Card>
       ) : null}
 

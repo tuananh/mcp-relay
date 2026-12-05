@@ -20,21 +20,21 @@ import { api } from "@/lib/api";
 import { parseError } from "@/lib/utils";
 import { LoadingState, PageContainer, PageHeader } from "@/components/common/page-header";
 import { ServerLogo, serverLogoUrl } from "@/components/servers/server-logo";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { CAPABILITIES, useRBAC } from "@/contexts/rbac";
 import type { RegistryServer } from "@/components/servers/types";
 import { ConfigDiff } from "@/components/servers/config-diff";
 import type { ToolMetadata } from "@/lib/types";
+import {
+  Badge,
+  Box,
+  Button,
+  Card,
+  Dialog,
+  Flex,
+  Heading,
+  IconButton,
+  Text,
+} from "@radix-ui/themes";
 
 function statusBadgeClass(status: string): string {
   switch (status) {
@@ -171,7 +171,7 @@ export default function RegistryDetailPage() {
               </Link>
             </Button>
             {canDelete ? (
-              <Button variant="destructive" onClick={() => setDeleteOpen(true)}>
+              <Button color="red" onClick={() => setDeleteOpen(true)}>
                 <Trash2 />
                 Delete Server
               </Button>
@@ -192,14 +192,14 @@ export default function RegistryDetailPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
+          <Card variant="classic" size="2">
+            <Flex direction="column" gap="2">
+              <Heading as="h3" size="3" className="flex items-center gap-2">
                 <Settings className="size-5" />
                 Server Information
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4 text-sm">
+              </Heading>
+            </Flex>
+            <Box className="space-y-4 text-sm">
               <div>
                 <p className="font-medium">Name</p>
                 <p>{server.name}</p>
@@ -218,11 +218,11 @@ export default function RegistryDetailPage() {
                 <p className="font-medium">Endpoint</p>
                 <div className="flex flex-wrap items-center gap-2">
                   <code className="bg-muted rounded px-2 py-1 text-xs">{server.endpoint}</code>
-                  <Button variant="ghost" size="icon" asChild aria-label="Open endpoint">
+                  <IconButton variant="ghost" asChild aria-label="Open endpoint">
                     <a href={server.endpoint} target="_blank" rel="noreferrer">
                       <ExternalLink className="size-4" />
                     </a>
-                  </Button>
+                  </IconButton>
                 </div>
               </div>
               <div>
@@ -231,7 +231,7 @@ export default function RegistryDetailPage() {
               </div>
               <div>
                 <p className="font-medium">Authentication Type</p>
-                <Badge variant="secondary" className="gap-1">
+                <Badge variant="soft" color="gray" className="gap-1">
                   <AuthIcon className="size-3" />
                   {auth.label}
                 </Badge>
@@ -290,23 +290,25 @@ export default function RegistryDetailPage() {
                   className="mt-1 h-12 w-20"
                 />
               </div>
-            </CardContent>
+            </Box>
           </Card>
 
           {tools.length > 0 ? (
-            <Card>
-              <CardHeader>
+            <Card variant="classic" size="2">
+              <Flex direction="column" gap="2">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <CardTitle className="flex items-center gap-2">
+                    <Heading as="h3" size="3" className="flex items-center gap-2">
                       <Wrench className="size-5" />
                       Available Tools ({enabledTools})
-                    </CardTitle>
-                    <CardDescription>Tools provided by this MCP server</CardDescription>
+                    </Heading>
+                    <Text as="p" size="2" color="gray">
+                      Tools provided by this MCP server
+                    </Text>
                   </div>
                   <Button
                     variant="outline"
-                    size="sm"
+                    size="1"
                     disabled={toolsLoading}
                     onClick={() => void refreshTools()}
                   >
@@ -314,8 +316,8 @@ export default function RegistryDetailPage() {
                     Refresh Tools
                   </Button>
                 </div>
-              </CardHeader>
-              <CardContent className="space-y-2">
+              </Flex>
+              <Box className="space-y-2">
                 {toolsError ? (
                   <p role="alert" className="text-destructive text-sm">
                     {toolsError}
@@ -330,7 +332,7 @@ export default function RegistryDetailPage() {
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       <code className="text-sm font-medium">{tool.name}</code>
-                      <Badge variant={tool.enabled !== false ? "default" : "secondary"}>
+                      <Badge variant={tool.enabled !== false ? "solid" : "soft"}>
                         {tool.enabled !== false ? "Enabled" : "Disabled"}
                       </Badge>
                     </div>
@@ -349,48 +351,52 @@ export default function RegistryDetailPage() {
                     ) : null}
                   </div>
                 ))}
-              </CardContent>
+              </Box>
             </Card>
           ) : null}
         </div>
 
         <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
+          <Card variant="classic" size="2">
+            <Flex direction="column" gap="2">
+              <Heading as="h3" size="3" className="flex items-center gap-2">
                 <Send className="size-5" />
                 Submission Details
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-1 text-sm">
+              </Heading>
+            </Flex>
+            <Box className="space-y-1 text-sm">
               <p className="font-medium">Submitted By</p>
               <p>{server.submitter_username || "Unknown"}</p>
               {server.submitter_email ? (
                 <p className="text-muted-foreground">{server.submitter_email}</p>
               ) : null}
-            </CardContent>
+            </Box>
           </Card>
 
           {server.submission_note ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>Submission Note</CardTitle>
-              </CardHeader>
-              <CardContent>
+            <Card variant="classic" size="2">
+              <Flex direction="column" gap="2">
+                <Heading as="h3" size="3">
+                  Submission Note
+                </Heading>
+              </Flex>
+              <Box>
                 <p className="text-sm">{server.submission_note}</p>
-              </CardContent>
+              </Box>
             </Card>
           ) : null}
 
           {server.proposed_config ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>Proposed Configuration</CardTitle>
-                <CardDescription>
+            <Card variant="classic" size="2">
+              <Flex direction="column" gap="2">
+                <Heading as="h3" size="3">
+                  Proposed Configuration
+                </Heading>
+                <Text as="p" size="2" color="gray">
                   Differences between the live server and the pending submission.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
+                </Text>
+              </Flex>
+              <Box>
                 <ConfigDiff
                   current={{
                     name: server.name,
@@ -405,18 +411,18 @@ export default function RegistryDetailPage() {
                   }}
                   proposed={server.proposed_config}
                 />
-              </CardContent>
+              </Box>
             </Card>
           ) : null}
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
+          <Card variant="classic" size="2">
+            <Flex direction="column" gap="2">
+              <Heading as="h3" size="3" className="flex items-center gap-2">
                 <Clock className="size-5" />
                 Timeline
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-sm">
+              </Heading>
+            </Flex>
+            <Box className="space-y-3 text-sm">
               <div>
                 <p className="font-medium">Created</p>
                 <p className="text-muted-foreground">{formatLongDate(server.created_at)}</p>
@@ -425,32 +431,34 @@ export default function RegistryDetailPage() {
                 <p className="font-medium">Last Updated</p>
                 <p className="text-muted-foreground">{formatLongDate(server.modified_at)}</p>
               </div>
-            </CardContent>
+            </Box>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Technical Details</CardTitle>
-            </CardHeader>
-            <CardContent>
+          <Card variant="classic" size="2">
+            <Flex direction="column" gap="2">
+              <Heading as="h3" size="3">
+                Technical Details
+              </Heading>
+            </Flex>
+            <Box>
               <p className="text-sm font-medium">Server ID</p>
               <code className="bg-muted mt-1 block rounded p-2 text-xs break-all">{server.id}</code>
-            </CardContent>
+            </Box>
           </Card>
         </div>
       </div>
 
-      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
+      <Dialog.Root open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <Dialog.Content>
+          <Flex direction="column" gap="2">
+            <Dialog.Title className="flex items-center gap-2">
               <Trash2 className="size-5" />
               Delete Server
-            </DialogTitle>
-            <DialogDescription>
+            </Dialog.Title>
+            <Dialog.Description>
               Are you sure you want to delete <strong>{server.name}</strong>?
-            </DialogDescription>
-          </DialogHeader>
+            </Dialog.Description>
+          </Flex>
           <div className="space-y-2 text-sm">
             <p className="text-destructive">
               <strong>Warning:</strong> This action will impact any active Profiles that have this
@@ -458,16 +466,16 @@ export default function RegistryDetailPage() {
             </p>
             <p className="font-medium">This action cannot be undone.</p>
           </div>
-          <DialogFooter>
+          <Flex justify="end" gap="3" mt="4">
             <Button variant="outline" disabled={deleting} onClick={() => setDeleteOpen(false)}>
               Cancel
             </Button>
-            <Button variant="destructive" disabled={deleting} onClick={() => void deleteServer()}>
+            <Button color="red" disabled={deleting} onClick={() => void deleteServer()}>
               {deleting ? "Deleting..." : "Delete Server"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </Flex>
+        </Dialog.Content>
+      </Dialog.Root>
     </PageContainer>
   );
 }

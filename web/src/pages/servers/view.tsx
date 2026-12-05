@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CheckCircle2, Loader2, Pencil, Plug, Plus, RefreshCw, Search, X } from "lucide-react";
+import { Badge, Box, Card, Flex, Heading, Text } from "@radix-ui/themes";
 import { api } from "@/lib/api";
 import { formatDate, parseError, slugify } from "@/lib/utils";
 import { PageContainer, PageHeader } from "@/components/common/page-header";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Button, IconButton } from "@radix-ui/themes";
+import { TextField } from "@radix-ui/themes";
 import type { McpServer, Profile } from "@/lib/types";
 import { ServerLogo, serverLogoUrl } from "@/components/servers/server-logo";
 
@@ -109,15 +108,15 @@ export default function ServersViewPage() {
             <CheckCircle2 className="size-4" />
             {banner}
           </div>
-          <Button
+          <IconButton
             variant="ghost"
-            size="icon"
+
             className="size-7"
             aria-label="Dismiss"
             onClick={() => setBanner("")}
           >
             <X className="size-4" />
-          </Button>
+          </IconButton>
         </div>
       ) : null}
 
@@ -134,71 +133,102 @@ export default function ServersViewPage() {
         </div>
       ) : (
         <>
-          <div className="relative max-w-md">
-            <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-            <Input
-              value={query}
-              placeholder="Search servers..."
-              aria-label="Search servers"
-              className="pl-9"
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </div>
+          <TextField.Root
+            value={query}
+            placeholder="Search servers..."
+            aria-label="Search servers"
+            className="max-w-md"
+            onChange={(event) => setQuery(event.target.value)}
+          >
+            <TextField.Slot>
+              <Search className="text-muted-foreground size-4" />
+            </TextField.Slot>
+          </TextField.Root>
 
           {servers.length === 0 ? (
             <Card>
-              <CardContent className="flex flex-col items-center gap-4 py-12 text-center">
+              <Flex direction="column" align="center" gap="4" py="6" className="text-center">
                 <Plug className="text-muted-foreground h-12 w-12" />
-                <div className="space-y-1">
-                  <h3 className="font-semibold">No published servers</h3>
-                  <p className="text-muted-foreground text-sm">
+                <Box>
+                  <Heading as="h3" size="3">
+                    No published servers
+                  </Heading>
+                  <Text as="p" size="2" color="gray">
                     There are no published MCP servers available for installation yet.
-                  </p>
-                </div>
+                  </Text>
+                </Box>
                 <Button onClick={() => navigate("/mcp-servers/register")}>
                   <Plus />
                   Register First Server
                 </Button>
-              </CardContent>
+              </Flex>
             </Card>
           ) : filteredServers.length === 0 ? (
             <Card>
-              <CardContent className="text-muted-foreground py-12 text-center text-sm">
-                No servers match your search.
-              </CardContent>
+              <Box py="6" className="text-center">
+                <Text as="p" size="2" color="gray">
+                  No servers match your search.
+                </Text>
+              </Box>
             </Card>
           ) : (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {filteredServers.map((server) => {
                 const description = serverDescription(server);
                 return (
-                  <Card key={server.id} className="h-fit">
-                    <CardHeader>
-                      <div className="flex min-w-0 items-start gap-3">
-                        <ServerLogo
-                          src={serverLogoUrl(server)}
-                          name={server.name}
-                          className="h-12 w-12 rounded-md"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <CardTitle className="truncate">{server.name}</CardTitle>
-                          {description ? (
-                            <CardDescription className="mt-1 line-clamp-3">
-                              {description}
-                            </CardDescription>
-                          ) : null}
-                        </div>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
+                  <Card key={server.id} className="h-fit" variant="classic" size="3">
+                    <Flex align="start" gap="3" className="min-w-0">
+                      <ServerLogo
+                        src={serverLogoUrl(server)}
+                        name={server.name}
+                        className="h-12 w-12 rounded-md"
+                      />
+                      <Box className="min-w-0 flex-1">
+                        <Heading as="h3" size="3" className="truncate">
+                          {server.name}
+                        </Heading>
+                        {description ? (
+                          <Text as="p" size="2" color="gray" className="mt-1 line-clamp-3">
+                            {description}
+                          </Text>
+                        ) : null}
+                      </Box>
+                    </Flex>
+                    <Flex direction="column" gap="3" mt="3">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant="outline">{server.transport?.toUpperCase()}</Badge>
-                        <Badge variant="outline">{server.auth_type?.toUpperCase()}</Badge>
+                        {server.transport ? (
+                          <Badge
+                            color="gray"
+                            variant="soft"
+                            size="2"
+                            highContrast
+                            className="uppercase tracking-wide"
+                          >
+                            {server.transport}
+                          </Badge>
+                        ) : null}
+                        {server.auth_type ? (
+                          <Badge
+                            color={
+                              server.auth_type === "oauth"
+                                ? "green"
+                                : server.auth_type === "apikey"
+                                  ? "orange"
+                                  : "gray"
+                            }
+                            variant="soft"
+                            size="2"
+                            highContrast
+                            className="uppercase tracking-wide"
+                          >
+                            {server.auth_type}
+                          </Badge>
+                        ) : null}
                       </div>
-                      <p className="text-muted-foreground text-xs">
+                      <Text as="p" size="1" color="gray">
                         Created: {formatDate(server.created_at)}
-                      </p>
-                      <div className="flex items-center gap-2">
+                      </Text>
+                      <Flex gap="2" align="center">
                         <Button
                           className="flex-1"
                           disabled={profiles.length === 0}
@@ -207,21 +237,21 @@ export default function ServersViewPage() {
                           <Plug />
                           Install Server
                         </Button>
-                        <Button
+                        <IconButton
                           variant="outline"
-                          size="icon"
+
                           aria-label={`Edit ${server.name}`}
                           onClick={() => navigate(`/mcp-servers/register?edit=${server.id}`)}
                         >
                           <Pencil />
-                        </Button>
-                      </div>
+                        </IconButton>
+                      </Flex>
                       {profiles.length === 0 ? (
-                        <p className="text-muted-foreground text-center text-xs">
+                        <Text as="p" size="1" color="gray" align="center">
                           Create a profile first to install servers
-                        </p>
+                        </Text>
                       ) : null}
-                    </CardContent>
+                    </Flex>
                   </Card>
                 );
               })}

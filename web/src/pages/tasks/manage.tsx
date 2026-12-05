@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Loader2, Plus, RefreshCw, Workflow } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@radix-ui/themes";
+import { Box, Card, Flex, Heading, Text } from "@radix-ui/themes";
 import { PageContainer, ErrorAlert } from "@/components/common/page-header";
 import { TaskCard } from "@/components/tasks/task-card";
 import type { TaskWithMeta } from "@/components/tasks/types";
@@ -130,14 +130,16 @@ export default function TasksManagePage() {
           Loading tasks...
         </div>
       ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle>Your Tasks</CardTitle>
-            <CardDescription>
+        <Card variant="classic" size="2">
+          <Flex direction="column" gap="2">
+            <Heading as="h3" size="3">
+              Your Tasks
+            </Heading>
+            <Text as="p" size="2" color="gray">
               Manage your task configurations and view execution history
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
+            </Text>
+          </Flex>
+          <Box className="space-y-4">
             {error ? <ErrorAlert message={error} onRetry={() => void fetchTasks()} /> : null}
 
             {tasks.length === 0 && !error ? (
@@ -170,7 +172,7 @@ export default function TasksManagePage() {
                 ))}
               </div>
             )}
-          </CardContent>
+          </Box>
         </Card>
       )}
     </PageContainer>

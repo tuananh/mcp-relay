@@ -24,18 +24,11 @@ import {
   PageContainer,
   PageHeader,
 } from "@/components/common/page-header";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Badge } from "@radix-ui/themes";
+import { Button, IconButton } from "@radix-ui/themes";
+import { Box, Card, Flex, Heading, Text } from "@radix-ui/themes";
+import { TextField } from "@radix-ui/themes";
+import { Table } from "@radix-ui/themes";
 
 type SortField =
   | "name"
@@ -152,7 +145,10 @@ export default function UsersManagePage() {
   };
 
   const SortHeader = ({ label, field }: { label: string; field: SortField }) => (
-    <TableHead className="hover:bg-muted/50 cursor-pointer" onClick={() => toggleSort(field)}>
+    <Table.ColumnHeaderCell
+      className="hover:bg-muted/50 cursor-pointer"
+      onClick={() => toggleSort(field)}
+    >
       <div className="flex items-center gap-1">
         {label}
         {sortField === field ? (
@@ -163,7 +159,7 @@ export default function UsersManagePage() {
           )
         ) : null}
       </div>
-    </TableHead>
+    </Table.ColumnHeaderCell>
   );
 
   if (rbacLoading || (loading && users.length === 0)) {
@@ -208,24 +204,29 @@ export default function UsersManagePage() {
         <StatCard label="Active Users" value={totals.active} icon={UserCheck} />
       </div>
 
-      <Card>
-        <CardHeader className="gap-4">
+      <Card variant="classic" size="2">
+        <Flex direction="column" gap="2" className="gap-4">
           <div>
-            <CardTitle>Users</CardTitle>
-            <CardDescription>All user accounts and their activity statistics</CardDescription>
+            <Heading as="h3" size="3">
+              Users
+            </Heading>
+            <Text as="p" size="2" color="gray">
+              All user accounts and their activity statistics
+            </Text>
           </div>
-          <div className="relative max-w-sm">
-            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-            <Input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search users..."
-              aria-label="Search users"
-              className="pl-9"
-            />
-          </div>
-        </CardHeader>
-        <CardContent>
+          <TextField.Root
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search users..."
+            aria-label="Search users"
+            className="max-w-sm"
+          >
+            <TextField.Slot>
+              <Search className="text-muted-foreground size-4" />
+            </TextField.Slot>
+          </TextField.Root>
+        </Flex>
+        <Box>
           {visibleUsers.length === 0 ? (
             <EmptyState
               icon={Users}
@@ -233,77 +234,79 @@ export default function UsersManagePage() {
               description="No user accounts are currently registered."
             />
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
+            <Table.Root>
+              <Table.Header>
+                <Table.Row>
                   <SortHeader label="Name" field="name" />
                   <SortHeader label="Email" field="email" />
                   <SortHeader label="Profiles" field="profile_count" />
                   <SortHeader label="Server Installs" field="total_server_installations" />
                   <SortHeader label="Roles" field="role_count" />
                   <SortHeader label="Joined" field="created_at" />
-                  {canManageRoles ? <TableHead className="w-[80px]">Actions</TableHead> : null}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+                  {canManageRoles ? (
+                    <Table.ColumnHeaderCell className="w-[80px]">Actions</Table.ColumnHeaderCell>
+                  ) : null}
+                </Table.Row>
+              </Table.Header>
+              <Table.Body>
                 {visibleUsers.map((user) => (
-                  <TableRow key={user.id}>
-                    <TableCell>
+                  <Table.Row key={user.id}>
+                    <Table.Cell>
                       <Link
                         to={`/admin/users/${user.id}`}
                         className="text-primary font-medium underline underline-offset-4"
                       >
                         {user.name || user.username}
                       </Link>
-                    </TableCell>
-                    <TableCell className="font-mono text-sm">{user.email}</TableCell>
-                    <TableCell>
+                    </Table.Cell>
+                    <Table.Cell className="font-mono text-sm">{user.email}</Table.Cell>
+                    <Table.Cell>
                       <Badge
-                        variant={user.profile_count > 0 ? "default" : "secondary"}
+                        variant={user.profile_count > 0 ? "solid" : "soft"}
                         className="px-2 py-0.5 text-xs"
                       >
                         {user.profile_count}
                       </Badge>
-                    </TableCell>
-                    <TableCell>
+                    </Table.Cell>
+                    <Table.Cell>
                       <Badge
-                        variant={user.total_server_installations > 0 ? "default" : "secondary"}
+                        variant={user.total_server_installations > 0 ? "solid" : "soft"}
                         className="px-2 py-0.5 text-xs"
                       >
                         {user.total_server_installations}
                       </Badge>
-                    </TableCell>
-                    <TableCell>
+                    </Table.Cell>
+                    <Table.Cell>
                       <Link to={`/admin/users/${user.id}`}>
                         <Badge
-                          variant={user.role_count > 0 ? "default" : "secondary"}
+                          variant={user.role_count > 0 ? "solid" : "soft"}
                           className="px-2 py-0.5 text-xs"
                         >
                           {user.role_count}
                         </Badge>
                       </Link>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground text-sm">
+                    </Table.Cell>
+                    <Table.Cell className="text-muted-foreground text-sm">
                       {user.created_at ? new Date(user.created_at).toLocaleDateString() : "—"}
-                    </TableCell>
+                    </Table.Cell>
                     {canManageRoles ? (
-                      <TableCell>
-                        <Button
+                      <Table.Cell>
+                        <IconButton
                           variant="ghost"
-                          size="icon"
+
                           aria-label={`Manage roles for ${user.name || user.username}`}
                           onClick={() => setRolesUser(user)}
                         >
                           <ShieldCheck className="size-4" />
-                        </Button>
-                      </TableCell>
+                        </IconButton>
+                      </Table.Cell>
                     ) : null}
-                  </TableRow>
+                  </Table.Row>
                 ))}
-              </TableBody>
-            </Table>
+              </Table.Body>
+            </Table.Root>
           )}
-        </CardContent>
+        </Box>
       </Card>
 
       {rolesUser ? (

@@ -15,29 +15,17 @@ import { api } from "@/lib/api";
 import { formatDate, parseError } from "@/lib/utils";
 import { PageContainer, PageHeader } from "@/components/common/page-header";
 import { ServerLogo, serverLogoUrl } from "@/components/servers/server-logo";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
 import { ConfigDiff } from "@/components/servers/config-diff";
 import type { RegistryServer } from "@/components/servers/types";
+import { Badge, Box, Button, Card, Dialog, Flex, Heading, TextArea } from "@radix-ui/themes";
 
 type ReviewAction = "approved" | "rejected";
 
 function StatusBadge({ status }: { status: string }) {
   if (status === "pending") {
     return (
-      <Badge variant="secondary" className="gap-1">
+      <Badge variant="soft" color="gray" className="gap-1">
         <Clock className="size-3" />
         Pending Review
       </Badge>
@@ -45,7 +33,7 @@ function StatusBadge({ status }: { status: string }) {
   }
   if (status === "rejected") {
     return (
-      <Badge variant="destructive" className="gap-1">
+      <Badge variant="soft" color="red" className="gap-1">
         <X className="size-3" />
         Rejected
       </Badge>
@@ -79,29 +67,31 @@ function ServerCard({
   };
 
   return (
-    <Card>
-      <CardHeader>
+    <Card variant="classic" size="2">
+      <Flex direction="column" gap="2">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-2">
             <ServerLogo src={serverLogoUrl(server)} name={server.name} className="h-6 w-10" />
-            <CardTitle>{server.name}</CardTitle>
+            <Heading as="h3" size="3">
+              {server.name}
+            </Heading>
             <StatusBadge status={server.status} />
           </div>
           {canReview && server.status === "pending" && onReview ? (
             <div className="flex items-center gap-2">
-              <Button size="sm" onClick={() => onReview(server, "approved")}>
+              <Button size="1" onClick={() => onReview(server, "approved")}>
                 <Check />
                 Approve
               </Button>
-              <Button size="sm" variant="destructive" onClick={() => onReview(server, "rejected")}>
+              <Button size="1" color="red" onClick={() => onReview(server, "rejected")}>
                 <X />
                 Reject
               </Button>
             </div>
           ) : null}
         </div>
-      </CardHeader>
-      <CardContent className="space-y-3">
+      </Flex>
+      <Box className="space-y-3">
         {server.description ? (
           <p className="text-muted-foreground text-sm">{server.description}</p>
         ) : null}
@@ -148,7 +138,7 @@ function ServerCard({
             ) : null}
           </div>
         ) : null}
-      </CardContent>
+      </Box>
     </Card>
   );
 }
@@ -254,14 +244,14 @@ export default function RegistryPendingPage() {
 
           <TabsContent value="pending" className="space-y-4 pt-4">
             {pending.length === 0 ? (
-              <Card>
-                <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
+              <Card variant="classic" size="2">
+                <Box className="flex flex-col items-center gap-3 py-12 text-center">
                   <Clock className="text-muted-foreground h-10 w-10" />
                   <h3 className="font-semibold">No servers pending approval.</h3>
                   <p className="text-muted-foreground text-sm">
                     All submitted servers have been reviewed.
                   </p>
-                </CardContent>
+                </Box>
               </Card>
             ) : (
               pending.map((server) => (
@@ -272,14 +262,14 @@ export default function RegistryPendingPage() {
 
           <TabsContent value="my-requests" className="space-y-4 pt-4">
             {myRequests.length === 0 ? (
-              <Card>
-                <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
+              <Card variant="classic" size="2">
+                <Box className="flex flex-col items-center gap-3 py-12 text-center">
                   <Send className="text-muted-foreground h-10 w-10" />
                   <h3 className="font-semibold">No pending requests.</h3>
                   <p className="text-muted-foreground text-sm">
                     You haven&apos;t submitted any servers for review.
                   </p>
-                </CardContent>
+                </Box>
               </Card>
             ) : (
               myRequests.map((server) => (
@@ -290,16 +280,18 @@ export default function RegistryPendingPage() {
         </Tabs>
       )}
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{action === "approved" ? "Approve Server" : "Reject Server"}</DialogTitle>
-            <DialogDescription>
+      <Dialog.Root open={dialogOpen} onOpenChange={setDialogOpen}>
+        <Dialog.Content>
+          <Flex direction="column" gap="2">
+            <Dialog.Title>
+              {action === "approved" ? "Approve Server" : "Reject Server"}
+            </Dialog.Title>
+            <Dialog.Description>
               {action === "approved"
                 ? `Are you sure you want to approve "${selected?.name ?? ""}"? This will make it available for use.`
                 : `Are you sure you want to reject "${selected?.name ?? ""}"? Please provide a reason below.`}
-            </DialogDescription>
-          </DialogHeader>
+            </Dialog.Description>
+          </Flex>
 
           {reviewError ? (
             <div
@@ -321,8 +313,8 @@ export default function RegistryPendingPage() {
                 </p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="rejectionReason">Reason for rejection *</Label>
-                <Textarea
+                <label htmlFor="rejectionReason">Reason for rejection *</label>
+                <TextArea
                   id="rejectionReason"
                   rows={5}
                   value={reason}
@@ -339,8 +331,8 @@ Examples:
             </>
           ) : (
             <div className="space-y-2">
-              <Label htmlFor="approvalNotes">Additional notes (optional)</Label>
-              <Textarea
+              <label htmlFor="approvalNotes">Additional notes (optional)</label>
+              <TextArea
                 id="approvalNotes"
                 rows={4}
                 value={reason}
@@ -350,12 +342,12 @@ Examples:
             </div>
           )}
 
-          <DialogFooter>
+          <Flex justify="end" gap="3" mt="4">
             <Button variant="outline" disabled={submitting} onClick={() => setDialogOpen(false)}>
               Cancel
             </Button>
             <Button
-              variant={action === "rejected" ? "destructive" : "default"}
+              color={action === "rejected" ? "red" : undefined}
               disabled={submitting || (action === "rejected" && !reason.trim())}
               onClick={() => void submitReview()}
             >
@@ -368,9 +360,9 @@ Examples:
               )}
               {action === "approved" ? "Approve" : "Reject"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </Flex>
+        </Dialog.Content>
+      </Dialog.Root>
     </PageContainer>
   );
 }

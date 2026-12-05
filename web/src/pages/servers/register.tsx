@@ -21,25 +21,24 @@ import {
 import { api } from "@/lib/api";
 import { copyToClipboard, parseError } from "@/lib/utils";
 import { PageContainer, PageHeader } from "@/components/common/page-header";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import { Select } from "@radix-ui/themes";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/servers/switch";
 import { ToolSelector, type ToolSelectorTool } from "@/components/servers/tool-selector";
 import { discoverOAuthSettings } from "@/components/servers/oauth-discovery";
 import type { McpServer, ToolMetadata } from "@/lib/types";
+import {
+  Box,
+  Button,
+  Card,
+  Dialog,
+  Flex,
+  Heading,
+  IconButton,
+  Text,
+  TextArea,
+  TextField,
+} from "@radix-ui/themes";
 
 type AuthType = "none" | "oauth" | "apikey";
 type NameStatus = "idle" | "checking" | "valid" | "invalid";
@@ -672,18 +671,20 @@ export default function ServersRegisterPage() {
       ) : null}
 
       {step === 0 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Server Details</CardTitle>
-            <CardDescription>
+        <Card variant="classic" size="2">
+          <Flex direction="column" gap="2">
+            <Heading as="h3" size="3">
+              Server Details
+            </Heading>
+            <Text as="p" size="2" color="gray">
               Basic information about the MCP Server you want to register.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-5">
+            </Text>
+          </Flex>
+          <Box className="space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="name">Server Name</Label>
+              <label htmlFor="name">Server Name</label>
               <div className="relative">
-                <Input
+                <TextField.Root
                   id="name"
                   value={name}
                   placeholder="e.g., Weather API Server"
@@ -727,8 +728,8 @@ export default function ServersRegisterPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="remoteUrl">Remote URL</Label>
-              <Input
+              <label htmlFor="remoteUrl">Remote URL</label>
+              <TextField.Root
                 id="remoteUrl"
                 type="url"
                 value={remoteUrl}
@@ -754,8 +755,8 @@ export default function ServersRegisterPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="description">Description</Label>
-              <Textarea
+              <label htmlFor="description">Description</label>
+              <TextArea
                 id="description"
                 rows={3}
                 value={description}
@@ -769,7 +770,7 @@ export default function ServersRegisterPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="icon">Server Icon (Optional)</Label>
+              <label htmlFor="icon">Server Icon (Optional)</label>
               {logoFile ? (
                 <div className="flex items-center justify-between gap-3 rounded-md border p-3">
                   <div className="flex items-center gap-3">
@@ -785,7 +786,7 @@ export default function ServersRegisterPage() {
                   </div>
                   <Button
                     variant="outline"
-                    size="sm"
+                    size="1"
                     onClick={() => {
                       setLogoFile(null);
                       setLogoPreview("");
@@ -809,7 +810,7 @@ export default function ServersRegisterPage() {
                       </p>
                     </div>
                   </div>
-                  <Button variant="outline" size="sm" onClick={() => setExistingLogoUrl("")}>
+                  <Button variant="outline" size="1" onClick={() => setExistingLogoUrl("")}>
                     Remove Logo
                   </Button>
                 </div>
@@ -838,17 +839,21 @@ export default function ServersRegisterPage() {
               <p className="text-muted-foreground text-xs">Maximum file size: 2MB</p>
               <p className="text-muted-foreground text-xs">Recommended size: 256x256 pixels</p>
             </div>
-          </CardContent>
+          </Box>
         </Card>
       ) : null}
 
       {step === 1 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Authentication</CardTitle>
-            <CardDescription>Configure how to authenticate with this MCP Server.</CardDescription>
-          </CardHeader>
-          <CardContent>
+        <Card variant="classic" size="2">
+          <Flex direction="column" gap="2">
+            <Heading as="h3" size="3">
+              Authentication
+            </Heading>
+            <Text as="p" size="2" color="gray">
+              Configure how to authenticate with this MCP Server.
+            </Text>
+          </Flex>
+          <Box>
             <Tabs value={authType} onValueChange={(value) => setAuthType(value as AuthType)}>
               <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="none">None</TabsTrigger>
@@ -864,8 +869,8 @@ export default function ServersRegisterPage() {
 
               <TabsContent value="oauth" className="space-y-5 pt-4">
                 <div className="space-y-2">
-                  <Label htmlFor="discoveryUrl">OAuth Server Discovery</Label>
-                  <Input
+                  <label htmlFor="discoveryUrl">OAuth Server Discovery</label>
+                  <TextField.Root
                     id="discoveryUrl"
                     type="url"
                     value={remoteUrl}
@@ -889,8 +894,8 @@ export default function ServersRegisterPage() {
 
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">
-                    <Label htmlFor="authorizationUrl">Authorization URL *</Label>
-                    <Input
+                    <label htmlFor="authorizationUrl">Authorization URL *</label>
+                    <TextField.Root
                       id="authorizationUrl"
                       type="url"
                       value={authorizationUrl}
@@ -899,8 +904,8 @@ export default function ServersRegisterPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="tokenUrl">Token URL *</Label>
-                    <Input
+                    <label htmlFor="tokenUrl">Token URL *</label>
+                    <TextField.Root
                       id="tokenUrl"
                       type="url"
                       value={tokenUrl}
@@ -909,8 +914,8 @@ export default function ServersRegisterPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="revokeUrl">Revoke URL (Optional)</Label>
-                    <Input
+                    <label htmlFor="revokeUrl">Revoke URL (Optional)</label>
+                    <TextField.Root
                       id="revokeUrl"
                       type="url"
                       value={revokeUrl}
@@ -919,8 +924,8 @@ export default function ServersRegisterPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="registrationUrl">Registration URL (Optional)</Label>
-                    <Input
+                    <label htmlFor="registrationUrl">Registration URL (Optional)</label>
+                    <TextField.Root
                       id="registrationUrl"
                       type="url"
                       value={registrationUrl}
@@ -934,21 +939,20 @@ export default function ServersRegisterPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="pkceMethod">PKCE Code Challenge Method</Label>
-                  <Select
-                    id="pkceMethod"
-                    value={pkceMethod}
-                    onChange={(event) => setPkceMethod(event.target.value)}
-                  >
-                    <option value="none">None (No PKCE)</option>
-                    {pkceMethods
-                      .filter((method) => method !== "none")
-                      .map((method) => (
-                        <option key={method} value={method}>
-                          {method}
-                        </option>
-                      ))}
-                  </Select>
+                  <label htmlFor="pkceMethod">PKCE Code Challenge Method</label>
+                  <Select.Root value={pkceMethod} onValueChange={setPkceMethod}>
+                    <Select.Trigger id="pkceMethod" className="w-full" />
+                    <Select.Content>
+                      <Select.Item value="none">None (No PKCE)</Select.Item>
+                      {pkceMethods
+                        .filter((method) => method !== "none")
+                        .map((method) => (
+                          <Select.Item key={method} value={method}>
+                            {method}
+                          </Select.Item>
+                        ))}
+                    </Select.Content>
+                  </Select.Root>
                 </div>
 
                 <div className="space-y-4 border-t pt-4">
@@ -998,10 +1002,10 @@ export default function ServersRegisterPage() {
                   ) : null}
 
                   <div className="space-y-2">
-                    <Label htmlFor="clientId">
+                    <label htmlFor="clientId">
                       {registrationUrl ? "Client ID (Optional)" : "Client ID *"}
-                    </Label>
-                    <Input
+                    </label>
+                    <TextField.Root
                       id="clientId"
                       value={clientId}
                       placeholder="my-oauth-client-id"
@@ -1010,7 +1014,7 @@ export default function ServersRegisterPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="clientSecret">Client Secret (Optional)</Label>
+                    <label htmlFor="clientSecret">Client Secret (Optional)</label>
                     {isEditMode ? (
                       <label className="flex items-center gap-2 text-sm">
                         <Switch
@@ -1021,7 +1025,7 @@ export default function ServersRegisterPage() {
                       </label>
                     ) : null}
                     <div className="relative">
-                      <Input
+                      <TextField.Root
                         id="clientSecret"
                         type={showSecret ? "text" : "password"}
                         value={clientSecret}
@@ -1048,8 +1052,8 @@ export default function ServersRegisterPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="configName">Config Name *</Label>
-                    <Input
+                    <label htmlFor="configName">Config Name *</label>
+                    <TextField.Root
                       id="configName"
                       value={configName}
                       onChange={(event) => setConfigName(event.target.value)}
@@ -1061,14 +1065,14 @@ export default function ServersRegisterPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label>OAuth Scopes</Label>
+                    <label>OAuth Scopes</label>
                     {formErrors.scopes ? (
                       <p className="text-destructive text-sm">{formErrors.scopes}</p>
                     ) : null}
                     <div className="space-y-2">
                       {scopes.map((scope, index) => (
                         <div key={index} className="flex items-center gap-2">
-                          <Input
+                          <TextField.Root
                             value={scope}
                             placeholder="scope-name (e.g., read, write, profile)"
                             onChange={(event) =>
@@ -1079,9 +1083,9 @@ export default function ServersRegisterPage() {
                               )
                             }
                           />
-                          <Button
+                          <IconButton
                             variant="ghost"
-                            size="icon"
+
                             aria-label="Remove scope"
                             disabled={scopes.length === 1}
                             onClick={() =>
@@ -1091,7 +1095,7 @@ export default function ServersRegisterPage() {
                             }
                           >
                             <Trash2 />
-                          </Button>
+                          </IconButton>
                         </div>
                       ))}
                     </div>
@@ -1126,7 +1130,7 @@ export default function ServersRegisterPage() {
                       </code>
                       <Button
                         variant="outline"
-                        size="sm"
+                        size="1"
                         onClick={() => {
                           void copyToClipboard(
                             `${window.location.origin}/api/oauth/callback`,
@@ -1143,8 +1147,8 @@ export default function ServersRegisterPage() {
 
               <TabsContent value="apikey" className="space-y-4 pt-4">
                 <div className="space-y-2">
-                  <Label htmlFor="apiKeyName">Header Name *</Label>
-                  <Input
+                  <label htmlFor="apiKeyName">Header Name *</label>
+                  <TextField.Root
                     id="apiKeyName"
                     value={apiKeyName}
                     placeholder="X-API-Key"
@@ -1163,21 +1167,23 @@ export default function ServersRegisterPage() {
                 </div>
               </TabsContent>
             </Tabs>
-          </CardContent>
+          </Box>
         </Card>
       ) : null}
 
       {step === 2 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Test Connection &amp; Configure Tools</CardTitle>
-            <CardDescription>
+        <Card variant="classic" size="2">
+          <Flex direction="column" gap="2">
+            <Heading as="h3" size="3">
+              Test Connection &amp; Configure Tools
+            </Heading>
+            <Text as="p" size="2" color="gray">
               {authType === "none"
                 ? "Test your server connection and select which tools to make available."
                 : "Test your authentication setup and select which tools to make available."}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-5">
+            </Text>
+          </Flex>
+          <Box className="space-y-5">
             {authType === "oauth" ? (
               <div className="space-y-4">
                 <div className="rounded-md border p-4">
@@ -1231,8 +1237,8 @@ export default function ServersRegisterPage() {
                     Provide a test API key to verify connection (not stored)
                   </p>
                   <div className="mt-2 space-y-2">
-                    <Label htmlFor="testApiKey">API Key Value</Label>
-                    <Input
+                    <label htmlFor="testApiKey">API Key Value</label>
+                    <TextField.Root
                       id="testApiKey"
                       type="password"
                       value={testApiKey}
@@ -1349,22 +1355,26 @@ export default function ServersRegisterPage() {
                 />
               </div>
             ) : null}
-          </CardContent>
+          </Box>
         </Card>
       ) : null}
 
       {step === 3 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Submission Explanation</CardTitle>
-            <CardDescription>Help us understand your use case for this MCP Server.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <Label htmlFor="submissionExplanation">
+        <Card variant="classic" size="2">
+          <Flex direction="column" gap="2">
+            <Heading as="h3" size="3">
+              Submission Explanation
+            </Heading>
+            <Text as="p" size="2" color="gray">
+              Help us understand your use case for this MCP Server.
+            </Text>
+          </Flex>
+          <Box className="space-y-2">
+            <label htmlFor="submissionExplanation">
               Describe the reason you are submitting this server for registration. How will you use
               it?
-            </Label>
-            <Textarea
+            </label>
+            <TextArea
               id="submissionExplanation"
               rows={4}
               value={explanation}
@@ -1375,7 +1385,7 @@ export default function ServersRegisterPage() {
               This information helps our review team understand your intended use and speeds up the
               approval process.
             </p>
-          </CardContent>
+          </Box>
         </Card>
       ) : null}
 
@@ -1408,32 +1418,32 @@ export default function ServersRegisterPage() {
         )}
       </div>
 
-      <Dialog open={activeReviewOpen} onOpenChange={setActiveReviewOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
+      <Dialog.Root open={activeReviewOpen} onOpenChange={setActiveReviewOpen}>
+        <Dialog.Content>
+          <Flex direction="column" gap="2">
+            <Dialog.Title className="flex items-center gap-2">
               <Clock className="size-5 text-orange-500" />
               Active Review in Progress
-            </DialogTitle>
-            <DialogDescription>
+            </Dialog.Title>
+            <Dialog.Description>
               This server currently has an active review that needs to be completed before any
               updates can be made.
-            </DialogDescription>
-          </DialogHeader>
+            </Dialog.Description>
+          </Flex>
           <p className="text-muted-foreground text-sm">
             Please wait for the current review to be approved or rejected before attempting to
             update the server configuration.
           </p>
-          <DialogFooter>
+          <Flex justify="end" gap="3" mt="4">
             <Button variant="outline" onClick={() => setActiveReviewOpen(false)}>
               Close
             </Button>
             <Button onClick={() => navigate("/admin/server-registry/pending")}>
               View Pending Reviews
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </Flex>
+        </Dialog.Content>
+      </Dialog.Root>
     </PageContainer>
   );
 }

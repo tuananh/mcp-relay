@@ -3,17 +3,7 @@ import { Check, Copy, FileKey2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { copyToClipboard } from "@/lib/utils";
 import type { AdminOAuthClient } from "@/components/oauth/types";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
-
+import { Button, Dialog, Flex, IconButton, Spinner } from "@radix-ui/themes";
 interface SoftwareStatementResponse {
   software_statement: string;
   software_id: string;
@@ -73,17 +63,17 @@ export function SoftwareStatementDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Content className="sm:max-w-xl">
+        <Flex direction="column" gap="2">
+          <Dialog.Title className="flex items-center gap-2">
             <FileKey2 className="size-5" />
             Software Statement
-          </DialogTitle>
+          </Dialog.Title>
           {client ? (
-            <DialogDescription>for {client.name || "Unnamed Client"}</DialogDescription>
+            <Dialog.Description>for {client.name || "Unnamed Client"}</Dialog.Description>
           ) : null}
-        </DialogHeader>
+        </Flex>
         {statement ? (
           <div className="space-y-3">
             <p className="text-sm font-medium">Your signed software statement is ready:</p>
@@ -95,14 +85,14 @@ export function SoftwareStatementDialog({
                 aria-label="Software statement"
                 className="border-input bg-muted/40 w-full rounded-md border p-2 font-mono text-xs"
               />
-              <Button
+              <IconButton
                 variant="outline"
-                size="icon"
+
                 onClick={copy}
                 aria-label="Copy software statement"
               >
                 {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-              </Button>
+              </IconButton>
             </div>
             <p className="text-muted-foreground text-sm">
               This JWT contains your client metadata and is signed by the server. Store it securely
@@ -126,7 +116,7 @@ export function SoftwareStatementDialog({
           </div>
         )}
         {error ? <p className="text-destructive text-sm">{error}</p> : null}
-        <DialogFooter>
+        <Flex justify="end" gap="3" mt="4">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {statement ? "Done" : "Cancel"}
           </Button>
@@ -136,8 +126,8 @@ export function SoftwareStatementDialog({
               {generating ? "Generating..." : "Generate Statement"}
             </Button>
           ) : null}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </Flex>
+      </Dialog.Content>
+    </Dialog.Root>
   );
 }

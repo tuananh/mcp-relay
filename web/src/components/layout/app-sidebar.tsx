@@ -19,14 +19,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/auth";
 import { CAPABILITIES, useRBAC } from "@/contexts/rbac";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenu } from "@radix-ui/themes";
 
 interface NavGroup {
   title: string;
@@ -220,44 +213,47 @@ export function AppSidebar({ collapsed }: { collapsed: boolean }) {
       </nav>
 
       <div className="border-t p-2">
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            className={cn(
-              "group hover:bg-sidebar-accent hover:text-sidebar-accent-foreground flex w-full items-center gap-2 rounded-md p-2 text-left transition-colors",
-              collapsed && "justify-center",
-            )}
-          >
-            <span className="bg-primary text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
-              {initial}
-            </span>
-            {!collapsed ? (
-              <>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{displayName}</span>
-                  <span className="text-sidebar-foreground/65 group-hover:text-sidebar-accent-foreground/80 block truncate text-xs">
-                    {user?.email}
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger>
+            <button
+              type="button"
+              className={cn(
+                "group hover:bg-sidebar-accent hover:text-sidebar-accent-foreground flex w-full items-center gap-2 rounded-md p-2 text-left transition-colors",
+                collapsed && "justify-center",
+              )}
+            >
+              <span className="bg-primary text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
+                {initial}
+              </span>
+              {!collapsed ? (
+                <>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{displayName}</span>
+                    <span className="text-sidebar-foreground/65 group-hover:text-sidebar-accent-foreground/80 block truncate text-xs">
+                      {user?.email}
+                    </span>
                   </span>
-                </span>
-                <ChevronsUpDown className="size-4 opacity-60" />
-              </>
-            ) : null}
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" side="top" className="w-56">
-            <DropdownMenuLabel>
+                  <ChevronsUpDown className="size-4 opacity-60" />
+                </>
+              ) : null}
+            </button>
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Content align="end" side="top" className="w-56">
+            <DropdownMenu.Label>
               <div className="flex flex-col">
                 <span className="truncate">{displayName}</span>
                 <span className="text-muted-foreground truncate text-xs font-normal">
                   {user?.email}
                 </span>
               </div>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => void logout()}>
+            </DropdownMenu.Label>
+            <DropdownMenu.Separator />
+            <DropdownMenu.Item onSelect={() => void logout()}>
               <LogOut className="size-4" />
               Sign out
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+            </DropdownMenu.Item>
+          </DropdownMenu.Content>
+        </DropdownMenu.Root>
       </div>
     </aside>
   );

@@ -3,20 +3,8 @@ import { Crown, Eye, Settings, Shield, UserMinus, UserPlus } from "lucide-react"
 import type { Capability, Role } from "@/lib/types";
 import { api } from "@/lib/api";
 import type { UserRolesResponse } from "@/components/admin/types";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
-
+import { Badge, Button, Dialog, Flex, IconButton, Spinner } from "@radix-ui/themes";
+import { Select } from "@radix-ui/themes";
 const ROLE_ICONS = {
   "Super Admin": Crown,
   "Registry Manager": Settings,
@@ -26,11 +14,7 @@ const ROLE_ICONS = {
 export function RoleBadge({ role }: { role: Role }) {
   const Icon = ROLE_ICONS[role.name as keyof typeof ROLE_ICONS] ?? Shield;
   const variant =
-    role.name === "Super Admin"
-      ? "default"
-      : role.name === "Registry Manager"
-        ? "secondary"
-        : "outline";
+    role.name === "Super Admin" ? "solid" : role.name === "Registry Manager" ? "soft" : "outline";
   return (
     <Badge variant={variant} className="gap-1">
       <Icon className="size-3" />
@@ -97,35 +81,39 @@ export function AssignRoleDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Content>
+        <Flex direction="column" gap="2">
+          <Dialog.Title className="flex items-center gap-2">
             <UserPlus className="size-5" />
             Assign Role to {userName}
-          </DialogTitle>
-          <DialogDescription>
+          </Dialog.Title>
+          <Dialog.Description>
             Select a role to assign to this user. This will grant them the associated capabilities.
-          </DialogDescription>
-        </DialogHeader>
+          </Dialog.Description>
+        </Flex>
         <div className="space-y-3">
-          <div className="space-y-2">
-            <Label htmlFor="assign-role-select">Select a role to assign</Label>
-            <Select
-              id="assign-role-select"
-              aria-label="Select a role to assign"
-              value={selectedRoleId}
-              onChange={(event) => setSelectedRoleId(event.target.value)}
+          <div className="mt-2">
+            <Select.Root
+              value={selectedRoleId || undefined}
+              onValueChange={setSelectedRoleId}
               disabled={submitting || availableRoles.length === 0}
             >
-              <option value="">Select a role to assign</option>
-              {availableRoles.map((role) => (
-                <option key={role.id} value={role.id}>
-                  {role.name}
-                  {role.description ? ` - ${role.description}` : ""}
-                </option>
-              ))}
-            </Select>
+              <Select.Trigger
+                id="assign-role-select"
+                aria-label="Select a role to assign"
+                placeholder="Select a role to assign"
+                className="w-full"
+              />
+              <Select.Content>
+                {availableRoles.map((role) => (
+                  <Select.Item key={role.id} value={role.id}>
+                    {role.name}
+                    {role.description ? ` - ${role.description}` : ""}
+                  </Select.Item>
+                ))}
+              </Select.Content>
+            </Select.Root>
           </div>
           {selectedRole ? (
             <div className="bg-muted/60 rounded-md border p-3">
@@ -135,7 +123,7 @@ export function AssignRoleDialog({
               ) : (
                 <div className="flex flex-wrap gap-1.5">
                   {selectedRole.capabilities.map((capability) => (
-                    <Badge key={capability.id} variant="secondary">
+                    <Badge key={capability.id} variant="soft">
                       {capability.name}
                     </Badge>
                   ))}
@@ -145,17 +133,23 @@ export function AssignRoleDialog({
           ) : null}
           {error ? <p className="text-destructive text-sm">{error}</p> : null}
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
+        <Flex justify="end" gap="3" mt="4">
+          <Button
+            variant="soft"
+            color="gray"
+            size="2"
+            onClick={() => onOpenChange(false)}
+            disabled={submitting}
+          >
             Cancel
           </Button>
-          <Button onClick={submit} disabled={!selectedRoleId || submitting}>
+          <Button size="2" onClick={submit} disabled={!selectedRoleId || submitting}>
             {submitting ? <Spinner className="size-4" /> : <UserPlus className="size-4" />}
             {submitting ? "Assigning..." : "Assign Role"}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </Flex>
+      </Dialog.Content>
+    </Dialog.Root>
   );
 }
 
@@ -193,30 +187,30 @@ export function RevokeRoleDialog({
   };
 
   return (
-    <Dialog open={role !== null} onOpenChange={(open) => (!open ? onClose() : undefined)}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="text-destructive flex items-center gap-2">
+    <Dialog.Root open={role !== null} onOpenChange={(open) => (!open ? onClose() : undefined)}>
+      <Dialog.Content>
+        <Flex direction="column" gap="2">
+          <Dialog.Title className="text-destructive flex items-center gap-2">
             <UserMinus className="size-5" />
             Revoke Role
-          </DialogTitle>
-          <DialogDescription>
+          </Dialog.Title>
+          <Dialog.Description>
             Are you sure you want to revoke the "{role?.name ?? ""}" role from {userName}? This will
             remove all associated capabilities from this user.
-          </DialogDescription>
-        </DialogHeader>
+          </Dialog.Description>
+        </Flex>
         {error ? <p className="text-destructive text-sm">{error}</p> : null}
-        <DialogFooter>
+        <Flex justify="end" gap="3" mt="4">
           <Button variant="outline" onClick={onClose} disabled={submitting}>
             Cancel
           </Button>
-          <Button variant="destructive" onClick={submit} disabled={submitting}>
+          <Button color="red" onClick={submit} disabled={submitting}>
             {submitting ? <Spinner className="size-4" /> : <UserMinus className="size-4" />}
             {submitting ? "Revoking..." : "Revoke Role"}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </Flex>
+      </Dialog.Content>
+    </Dialog.Root>
   );
 }
 
@@ -272,17 +266,17 @@ export function ManageUserRolesDialog({
     allRoles.length > 0 && allRoles.every((role) => assignedRoleIds.includes(role.id));
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Manage Roles</DialogTitle>
-          <DialogDescription>Assign and manage roles for {userName}</DialogDescription>
-        </DialogHeader>
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Content className="max-h-[90vh] overflow-y-auto">
+        <Flex direction="column" gap="2">
+          <Dialog.Title>Manage Roles</Dialog.Title>
+          <Dialog.Description>Assign and manage roles for {userName}</Dialog.Description>
+        </Flex>
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold">Current Roles ({roles.length})</h3>
             <Button
-              size="sm"
+              size="1"
               variant="outline"
               onClick={() => setAssignOpen(true)}
               disabled={allAssigned}
@@ -323,15 +317,15 @@ export function ManageUserRolesDialog({
                           {role.capabilities.length} capabilities
                         </p>
                       </div>
-                      <Button
+                      <IconButton
                         variant="ghost"
-                        size="icon"
+
                         aria-label={`Revoke ${role.name} role from ${userName}`}
                         onClick={() => setRevokeRole(role)}
                         disabled={role.is_system_role && onlyRole}
                       >
                         <UserMinus className="text-destructive size-4" />
-                      </Button>
+                      </IconButton>
                     </div>
                   );
                 })}
@@ -347,7 +341,7 @@ export function ManageUserRolesDialog({
             ) : (
               <div className="flex flex-wrap gap-1.5">
                 {capabilities.map((capability) => (
-                  <Badge key={capability.id} variant="secondary">
+                  <Badge key={capability.id} variant="soft">
                     {capability.name}
                   </Badge>
                 ))}
@@ -355,11 +349,11 @@ export function ManageUserRolesDialog({
             )}
           </div>
         </div>
-        <DialogFooter>
+        <Flex justify="end" gap="3" mt="4">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Close
           </Button>
-        </DialogFooter>
+        </Flex>
         <AssignRoleDialog
           open={assignOpen}
           onOpenChange={setAssignOpen}
@@ -382,7 +376,7 @@ export function ManageUserRolesDialog({
             onChanged();
           }}
         />
-      </DialogContent>
-    </Dialog>
+      </Dialog.Content>
+    </Dialog.Root>
   );
 }

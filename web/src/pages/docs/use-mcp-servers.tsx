@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, Bot, CheckCircle2, KeyRound, ShieldCheck, Wrench } from "lucide-react";
 import { PageContainer, PageHeader } from "@/components/common/page-header";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@radix-ui/themes";
+import { Button } from "@radix-ui/themes";
+import { Box, Card, Flex, Heading, Text } from "@radix-ui/themes";
 
 const CLIENTS = [
   { name: "Claude", logo: "/agents/claude.svg" },
@@ -33,46 +33,54 @@ export default function DocsUseMcpServersPage() {
       />
 
       <div className="grid gap-6 md:grid-cols-3">
-        <Card>
-          <CardHeader>
+        <Card variant="classic" size="2">
+          <Flex direction="column" gap="2">
             <Bot className="text-muted-foreground mb-2 size-5" />
-            <CardTitle className="text-lg">1. Choose a server</CardTitle>
-            <CardDescription>
+            <Heading as="h3" size="3" className="text-lg">
+              1. Choose a server
+            </Heading>
+            <Text as="p" size="2" color="gray">
               Browse the published server registry and install a server into one of your profiles.
-            </CardDescription>
-          </CardHeader>
+            </Text>
+          </Flex>
         </Card>
-        <Card>
-          <CardHeader>
+        <Card variant="classic" size="2">
+          <Flex direction="column" gap="2">
             <ShieldCheck className="text-muted-foreground mb-2 size-5" />
-            <CardTitle className="text-lg">2. Authorize access</CardTitle>
-            <CardDescription>
+            <Heading as="h3" size="3" className="text-lg">
+              2. Authorize access
+            </Heading>
+            <Text as="p" size="2" color="gray">
               The first time a client connects it opens a consent screen. Pick the profile to share
               and approve.
-            </CardDescription>
-          </CardHeader>
+            </Text>
+          </Flex>
         </Card>
-        <Card>
-          <CardHeader>
+        <Card variant="classic" size="2">
+          <Flex direction="column" gap="2">
             <Wrench className="text-muted-foreground mb-2 size-5" />
-            <CardTitle className="text-lg">3. Use the tools</CardTitle>
-            <CardDescription>
+            <Heading as="h3" size="3" className="text-lg">
+              3. Use the tools
+            </Heading>
+            <Text as="p" size="2" color="gray">
               Your client discovers every enabled tool in the profile and can call them with the
               granted scopes.
-            </CardDescription>
-          </CardHeader>
+            </Text>
+          </Flex>
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Client configuration</CardTitle>
-          <CardDescription>
+      <Card variant="classic" size="2">
+        <Flex direction="column" gap="2">
+          <Heading as="h3" size="3">
+            Client configuration
+          </Heading>
+          <Text as="p" size="2" color="gray">
             Point your MCP client at the profile endpoint. Most clients accept a URL and handle
             OAuth discovery automatically.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+          </Text>
+        </Flex>
+        <Box className="space-y-4">
           <div className="bg-muted rounded-md p-4 font-mono text-sm">
             {`{
   "mcpServers": {
@@ -94,17 +102,19 @@ export default function DocsUseMcpServersPage() {
               </li>
             ))}
           </ul>
-        </CardContent>
+        </Box>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Supported clients</CardTitle>
-          <CardDescription>
+      <Card variant="classic" size="2">
+        <Flex direction="column" gap="2">
+          <Heading as="h3" size="3">
+            Supported clients
+          </Heading>
+          <Text as="p" size="2" color="gray">
             Any MCP-compatible client that supports remote servers and OAuth works.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+          </Text>
+        </Flex>
+        <Box>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {CLIENTS.map((client) => (
               <div key={client.name} className="flex items-center gap-2 rounded-md border p-3">
@@ -114,13 +124,17 @@ export default function DocsUseMcpServersPage() {
             ))}
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Badge variant="secondary">
+            <Badge variant="soft" color="gray">
               <KeyRound className="size-3" /> OAuth 2.1
             </Badge>
-            <Badge variant="secondary">Streamable HTTP</Badge>
-            <Badge variant="secondary">PKCE</Badge>
+            <Badge variant="soft" color="gray">
+              Streamable HTTP
+            </Badge>
+            <Badge variant="soft" color="gray">
+              PKCE
+            </Badge>
           </div>
-        </CardContent>
+        </Box>
       </Card>
     </PageContainer>
   );

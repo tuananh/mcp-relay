@@ -13,10 +13,10 @@ import {
   PageContainer,
   PageHeader,
 } from "@/components/common/page-header";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
+import { Button, IconButton } from "@radix-ui/themes";
+import { Box, Card, Flex, Heading } from "@radix-ui/themes";
+import { TextField } from "@radix-ui/themes";
+import { Spinner } from "@radix-ui/themes";
 
 export default function OAuthClientsListPage() {
   const { clientSecret, setClientSecret } = useOAuthClientCredentials();
@@ -99,18 +99,18 @@ export default function OAuthClientsListPage() {
             Please copy the following secret to a secure location. We will not display it again.
           </p>
           <div className="flex items-center gap-2">
-            <Input
+            <TextField.Root
               readOnly
               type="password"
               value={clientSecret}
               aria-label="Client secret"
               className="font-mono"
             />
-            <Button variant="outline" size="sm" onClick={copySecret}>
+            <Button variant="outline" size="1" onClick={copySecret}>
               <Copy className="size-4" />
               {copied ? "Copied" : "Copy"}
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => setClientSecret(null)}>
+            <Button variant="ghost" size="1" onClick={() => setClientSecret(null)}>
               Dismiss
             </Button>
           </div>
@@ -136,31 +136,37 @@ export default function OAuthClientsListPage() {
       ) : (
         <div className="grid grid-cols-1 gap-4">
           {clients.map((client) => (
-            <Card key={client.id} className="gap-3">
-              <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
+            <Card variant="classic" size="2" key={client.id} className="gap-3">
+              <Flex
+                direction="column"
+                gap="2"
+                className="flex-row flex-wrap items-start justify-between gap-3"
+              >
                 <div className="space-y-1">
-                  <CardTitle className="text-lg">{client.name || "Unnamed Client"}</CardTitle>
+                  <Heading as="h3" size="3" className="text-lg">
+                    {client.name || "Unnamed Client"}
+                  </Heading>
                   <p className="text-muted-foreground font-mono text-xs">
                     Client ID: {client.clientId}
                   </p>
                 </div>
                 <div className="flex items-center gap-1">
-                  <Button variant="ghost" size="icon" asChild aria-label="Edit OAuth client">
+                  <IconButton variant="ghost" asChild aria-label="Edit OAuth client">
                     <Link to={`/admin/oauth/clients/${client.id}/edit`}>
                       <Pencil className="size-4" />
                     </Link>
-                  </Button>
-                  <Button
+                  </IconButton>
+                  <IconButton
                     variant="ghost"
-                    size="icon"
+
                     aria-label="Create software statement"
                     onClick={() => setStatementClient(client)}
                   >
                     <FileKey2 className="size-4" />
-                  </Button>
-                  <Button
+                  </IconButton>
+                  <IconButton
                     variant="ghost"
-                    size="icon"
+
                     aria-label="Delete OAuth client"
                     onClick={() => void removeClient(client)}
                     disabled={deletingId === client.id}
@@ -170,10 +176,10 @@ export default function OAuthClientsListPage() {
                     ) : (
                       <Trash2 className="text-destructive size-4" />
                     )}
-                  </Button>
+                  </IconButton>
                 </div>
-              </CardHeader>
-              <CardContent className="space-y-2 text-sm">
+              </Flex>
+              <Box className="space-y-2 text-sm">
                 {client.clientUri ? (
                   <a
                     href={client.clientUri}
@@ -214,7 +220,7 @@ export default function OAuthClientsListPage() {
                     </ul>
                   </div>
                 ) : null}
-              </CardContent>
+              </Box>
             </Card>
           ))}
         </div>

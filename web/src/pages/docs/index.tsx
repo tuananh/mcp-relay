@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, FolderPlus, Plug, Server } from "lucide-react";
 import { PageContainer, PageHeader } from "@/components/common/page-header";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Box, Card, Flex, Heading, Text } from "@radix-ui/themes";
 
 const GUIDES = [
   {
@@ -35,23 +35,33 @@ export default function DocsIndexPage() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {GUIDES.map((guide) => (
           <Link key={guide.href} to={guide.href} className="group">
-            <Card className="hover:border-primary/40 h-full transition-colors">
-              <CardHeader>
+            <Card
+              variant="classic"
+              size="2"
+              className="hover:border-primary/40 h-full transition-colors"
+            >
+              <Flex direction="column" gap="2">
                 <div className="bg-muted text-muted-foreground mb-2 flex size-10 items-center justify-center rounded-md">
                   <guide.icon className="size-5" />
                 </div>
-                <CardTitle className="flex items-center justify-between gap-2 text-lg">
+                <Heading
+                  as="h3"
+                  size="3"
+                  className="flex items-center justify-between gap-2 text-lg"
+                >
                   {guide.title}
                   <ArrowRight className="text-muted-foreground size-4 transition-transform group-hover:translate-x-0.5" />
-                </CardTitle>
-                <CardDescription>{guide.description}</CardDescription>
-              </CardHeader>
-              <CardContent>
+                </Heading>
+                <Text as="p" size="2" color="gray">
+                  {guide.description}
+                </Text>
+              </Flex>
+              <Box>
                 <span className="text-muted-foreground inline-flex items-center gap-1 text-xs">
                   <BookOpen className="size-3.5" />
                   Read guide
                 </span>
-              </CardContent>
+              </Box>
             </Card>
           </Link>
         ))}

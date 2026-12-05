@@ -1,12 +1,11 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import type { OAuthClientFormValues } from "@/components/oauth/types";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
+import { Button, IconButton } from "@radix-ui/themes";
+import { Box, Card, Flex, Heading, Text } from "@radix-ui/themes";
+import { TextField } from "@radix-ui/themes";
+import { Select } from "@radix-ui/themes";
+import { Spinner } from "@radix-ui/themes";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -166,12 +165,16 @@ export function OAuthClientForm({
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Client Configuration</CardTitle>
-        <CardDescription>Configure the OAuth 2.1 client application details.</CardDescription>
-      </CardHeader>
-      <CardContent>
+    <Card variant="classic" size="2">
+      <Flex direction="column" gap="2">
+        <Heading as="h3" size="3">
+          Client Configuration
+        </Heading>
+        <Text as="p" size="2" color="gray">
+          Configure the OAuth 2.1 client application details.
+        </Text>
+      </Flex>
+      <Box>
         {error ? (
           <div
             className="border-destructive/20 bg-destructive/15 mb-6 rounded-md border p-3"
@@ -187,8 +190,8 @@ export function OAuthClientForm({
           <Section title="Basic Information">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="client_name">Client Name *</Label>
-                <Input
+                <label htmlFor="client_name">Client Name *</label>
+                <TextField.Root
                   id="client_name"
                   name="client_name"
                   value={clientName}
@@ -198,17 +201,19 @@ export function OAuthClientForm({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="token_endpoint_auth_method">Token Endpoint Auth Method</Label>
-                <Select
-                  id="token_endpoint_auth_method"
+                <label htmlFor="token_endpoint_auth_method">Token Endpoint Auth Method</label>
+                <Select.Root
                   name="token_endpoint_auth_method"
                   value={authMethod}
-                  onChange={(event) => setAuthMethod(event.target.value)}
+                  onValueChange={setAuthMethod}
                 >
-                  <option value="client_secret_post">Client Secret POST</option>
-                  <option value="client_secret_basic">Client Secret Basic</option>
-                  <option value="none">None (PKCE)</option>
-                </Select>
+                  <Select.Trigger id="token_endpoint_auth_method" className="w-full" />
+                  <Select.Content>
+                    <Select.Item value="client_secret_post">Client Secret POST</Select.Item>
+                    <Select.Item value="client_secret_basic">Client Secret Basic</Select.Item>
+                    <Select.Item value="none">None (PKCE)</Select.Item>
+                  </Select.Content>
+                </Select.Root>
                 <p className="text-muted-foreground text-sm">
                   How the client authenticates with the token endpoint
                 </p>
@@ -224,7 +229,7 @@ export function OAuthClientForm({
               {redirectUris.map((uri, index) => (
                 <div key={index} className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <Input
+                    <TextField.Root
                       value={uri}
                       onChange={(event) => updateRedirect(index, event.target.value)}
                       placeholder="https://example.com/callback"
@@ -233,10 +238,10 @@ export function OAuthClientForm({
                       className={redirectErrors[index] ? "border-destructive" : undefined}
                     />
                     {redirectUris.length > 1 ? (
-                      <Button
+                      <IconButton
                         type="button"
                         variant="ghost"
-                        size="icon"
+
                         aria-label={`Remove redirect URI ${index + 1}`}
                         onClick={() =>
                           setRedirectUris((current) =>
@@ -245,7 +250,7 @@ export function OAuthClientForm({
                         }
                       >
                         <Trash2 className="size-4" />
-                      </Button>
+                      </IconButton>
                     ) : null}
                   </div>
                   {redirectErrors[index] ? (
@@ -256,7 +261,7 @@ export function OAuthClientForm({
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
+                size="1"
                 onClick={() => setRedirectUris((current) => [...current, ""])}
               >
                 <Plus className="size-4" />
@@ -268,8 +273,8 @@ export function OAuthClientForm({
           <Section title="OAuth Flow">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="grant_types">Grant Types</Label>
-                <Input
+                <label htmlFor="grant_types">Grant Types</label>
+                <TextField.Root
                   id="grant_types"
                   value={grantTypes}
                   onChange={(event) => setGrantTypes(event.target.value)}
@@ -278,8 +283,8 @@ export function OAuthClientForm({
                 <p className="text-muted-foreground text-sm">Comma-separated OAuth grant types</p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="response_types">Response Types</Label>
-                <Input
+                <label htmlFor="response_types">Response Types</label>
+                <TextField.Root
                   id="response_types"
                   value={responseTypes}
                   onChange={(event) => setResponseTypes(event.target.value)}
@@ -290,8 +295,8 @@ export function OAuthClientForm({
                 </p>
               </div>
               <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="scope">Scope</Label>
-                <Input
+                <label htmlFor="scope">Scope</label>
+                <TextField.Root
                   id="scope"
                   value={scope}
                   onChange={(event) => setScope(event.target.value)}
@@ -305,8 +310,8 @@ export function OAuthClientForm({
           <Section title="Application URLs">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="client_uri">Client URI</Label>
-                <Input
+                <label htmlFor="client_uri">Client URI</label>
+                <TextField.Root
                   id="client_uri"
                   type="url"
                   value={clientUri}
@@ -318,8 +323,8 @@ export function OAuthClientForm({
                 </p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="logo_uri">Logo URI</Label>
-                <Input
+                <label htmlFor="logo_uri">Logo URI</label>
+                <TextField.Root
                   id="logo_uri"
                   type="url"
                   value={logoUri}
@@ -336,7 +341,7 @@ export function OAuthClientForm({
               {contacts.map((email, index) => (
                 <div key={index} className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <Input
+                    <TextField.Root
                       type="email"
                       value={email}
                       onChange={(event) => updateContact(index, event.target.value)}
@@ -345,10 +350,10 @@ export function OAuthClientForm({
                       aria-invalid={Boolean(contactErrors[index])}
                       className={contactErrors[index] ? "border-destructive" : undefined}
                     />
-                    <Button
+                    <IconButton
                       type="button"
                       variant="ghost"
-                      size="icon"
+
                       aria-label={`Remove contact email ${index + 1}`}
                       onClick={() =>
                         setContacts((current) =>
@@ -357,7 +362,7 @@ export function OAuthClientForm({
                       }
                     >
                       <Trash2 className="size-4" />
-                    </Button>
+                    </IconButton>
                   </div>
                   {contactErrors[index] ? (
                     <p className="text-destructive text-sm">{contactErrors[index]}</p>
@@ -367,7 +372,7 @@ export function OAuthClientForm({
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
+                size="1"
                 onClick={() => setContacts((current) => [...current, ""])}
               >
                 <Plus className="size-4" />
@@ -379,8 +384,8 @@ export function OAuthClientForm({
           <Section title="Legal Information">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="tos_uri">Terms of Service URI</Label>
-                <Input
+                <label htmlFor="tos_uri">Terms of Service URI</label>
+                <TextField.Root
                   id="tos_uri"
                   type="url"
                   value={tosUri}
@@ -389,8 +394,8 @@ export function OAuthClientForm({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="policy_uri">Privacy Policy URI</Label>
-                <Input
+                <label htmlFor="policy_uri">Privacy Policy URI</label>
+                <TextField.Root
                   id="policy_uri"
                   type="url"
                   value={policyUri}
@@ -404,8 +409,8 @@ export function OAuthClientForm({
           <Section title="Software Information">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="software_id">Software ID</Label>
-                <Input
+                <label htmlFor="software_id">Software ID</label>
+                <TextField.Root
                   id="software_id"
                   value={softwareId}
                   onChange={(event) => setSoftwareId(event.target.value)}
@@ -414,8 +419,8 @@ export function OAuthClientForm({
                 <p className="text-muted-foreground text-sm">Unique identifier for your software</p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="software_version">Software Version</Label>
-                <Input
+                <label htmlFor="software_version">Software Version</label>
+                <TextField.Root
                   id="software_version"
                   value={softwareVersion}
                   onChange={(event) => setSoftwareVersion(event.target.value)}
@@ -445,7 +450,7 @@ export function OAuthClientForm({
             </Button>
           </div>
         </form>
-      </CardContent>
+      </Box>
     </Card>
   );
 }

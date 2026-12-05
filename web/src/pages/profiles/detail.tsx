@@ -25,39 +25,26 @@ import { api } from "@/lib/api";
 import { copyToClipboard, formatDate, parseError } from "@/lib/utils";
 import { PageContainer } from "@/components/common/page-header";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Spinner } from "@/components/ui/spinner";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import {
   AgentInstructionsDialog,
   AGENTS,
   INSTRUCTIONS_CSS,
 } from "@/components/profiles/agent-instructions";
 import type { Profile, ProfileServer } from "@/lib/types";
+import {
+  Badge,
+  Box,
+  Button,
+  Card,
+  Dialog,
+  DropdownMenu,
+  Flex,
+  Heading,
+  IconButton,
+  Spinner,
+  Table,
+  Text,
+} from "@radix-ui/themes";
 
 interface ConfigResponse {
   config?: Record<string, unknown>;
@@ -226,11 +213,11 @@ export default function ProfileDetailPage() {
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-2">
-            <Button variant="ghost" size="icon" asChild aria-label="Back to profiles">
+            <IconButton variant="ghost" asChild aria-label="Back to profiles">
               <Link to="/profiles/manage">
                 <ArrowLeft />
               </Link>
-            </Button>
+            </IconButton>
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-3">
                 <h1 className="text-2xl font-semibold tracking-tight">{profile.name}</h1>
@@ -269,7 +256,7 @@ export default function ProfileDetailPage() {
               {activeServers.length > 0 ? "Deactivate" : "Reactivate"}
             </Button>
             {profile.name !== "default" ? (
-              <Button variant="destructive" onClick={() => setPendingDelete(true)}>
+              <Button color="red" onClick={() => setPendingDelete(true)}>
                 <Trash2 />
                 Delete
               </Button>
@@ -301,59 +288,65 @@ export default function ProfileDetailPage() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <CardDescription className="flex items-center gap-2">
+        <Card variant="classic" size="2">
+          <Flex direction="column" gap="2">
+            <Text as="p" size="2" color="gray" className="flex items-center gap-2">
               <Server className="size-4" />
               Installed Servers
-            </CardDescription>
-            <CardTitle className="text-3xl">{servers.length}</CardTitle>
-          </CardHeader>
-          <CardContent>
+            </Text>
+            <Heading as="h3" size="3" className="text-3xl">
+              {servers.length}
+            </Heading>
+          </Flex>
+          <Box>
             <p className="text-muted-foreground text-sm">{activeServers.length} active</p>
-          </CardContent>
+          </Box>
         </Card>
-        <Card>
-          <CardHeader>
-            <CardDescription className="flex items-center gap-2">
+        <Card variant="classic" size="2">
+          <Flex direction="column" gap="2">
+            <Text as="p" size="2" color="gray" className="flex items-center gap-2">
               <Settings className="size-4" />
               Profile Type
-            </CardDescription>
-            <CardTitle className="text-3xl">{profile.is_public ? "Public" : "Private"}</CardTitle>
-          </CardHeader>
-          <CardContent>
+            </Text>
+            <Heading as="h3" size="3" className="text-3xl">
+              {profile.is_public ? "Public" : "Private"}
+            </Heading>
+          </Flex>
+          <Box>
             <p className="text-muted-foreground text-sm">
               {profile.is_public ? "Visible to all users" : "Only visible to you"}
             </p>
-          </CardContent>
+          </Box>
         </Card>
-        <Card>
-          <CardHeader>
-            <CardDescription className="flex items-center gap-2">
+        <Card variant="classic" size="2">
+          <Flex direction="column" gap="2">
+            <Text as="p" size="2" color="gray" className="flex items-center gap-2">
               <Eye className="size-4" />
               Created
-            </CardDescription>
-            <CardTitle className="text-3xl">{formatDate(profile.created_at)}</CardTitle>
-          </CardHeader>
-          <CardContent>
+            </Text>
+            <Heading as="h3" size="3" className="text-3xl">
+              {formatDate(profile.created_at)}
+            </Heading>
+          </Flex>
+          <Box>
             <p className="text-muted-foreground text-sm">
               Modified {formatDate(profile.modified_at)}
             </p>
-          </CardContent>
+          </Box>
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+      <Card variant="classic" size="2">
+        <Flex direction="column" gap="2">
+          <Heading as="h3" size="3" className="flex items-center gap-2">
             <Globe className="size-5 text-blue-600" />
             MCP Server Installation
-          </CardTitle>
-          <CardDescription>
+          </Heading>
+          <Text as="p" size="2" color="gray">
             Connect to this profile as a virtual MCP server from your agent / AI app
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+          </Text>
+        </Flex>
+        <Box className="space-y-4">
           <p className="text-sm font-medium">
             Pick your agent / AI app to learn how to add this profile:
           </p>
@@ -410,15 +403,19 @@ export default function ProfileDetailPage() {
               </div>
             ) : null}
           </div>
-        </CardContent>
+        </Box>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Server Installations</CardTitle>
-          <CardDescription>Manage the MCP servers installed in this profile</CardDescription>
-        </CardHeader>
-        <CardContent>
+      <Card variant="classic" size="2">
+        <Flex direction="column" gap="2">
+          <Heading as="h3" size="3">
+            Server Installations
+          </Heading>
+          <Text as="p" size="2" color="gray">
+            Manage the MCP servers installed in this profile
+          </Text>
+        </Flex>
+        <Box>
           {servers.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-4 py-10 text-center">
               <Server className="text-muted-foreground h-12 w-12" />
@@ -436,24 +433,24 @@ export default function ProfileDetailPage() {
               </Button>
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Server</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Transport</TableHead>
-                  <TableHead>Auth Type</TableHead>
-                  <TableHead>Installed</TableHead>
-                  <TableHead className="w-[70px]" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <Table.Root>
+              <Table.Header>
+                <Table.Row>
+                  <Table.ColumnHeaderCell>Server</Table.ColumnHeaderCell>
+                  <Table.ColumnHeaderCell>Status</Table.ColumnHeaderCell>
+                  <Table.ColumnHeaderCell>Transport</Table.ColumnHeaderCell>
+                  <Table.ColumnHeaderCell>Auth Type</Table.ColumnHeaderCell>
+                  <Table.ColumnHeaderCell>Installed</Table.ColumnHeaderCell>
+                  <Table.ColumnHeaderCell className="w-[70px]" />
+                </Table.Row>
+              </Table.Header>
+              <Table.Body>
                 {servers.map((installation) => {
                   const tools = installation.allowed_tools ?? [];
                   const enabledTools = tools.filter((tool) => tool.enabled).length;
                   return (
-                    <TableRow key={installation.id}>
-                      <TableCell>
+                    <Table.Row key={installation.id}>
+                      <Table.Cell>
                         <p className="font-medium">{installation.name}</p>
                         <p className="text-muted-foreground text-sm">{installation.server_name}</p>
                         {tools.length > 0 ? (
@@ -461,12 +458,12 @@ export default function ProfileDetailPage() {
                             {enabledTools} of {tools.length} tools enabled
                           </p>
                         ) : null}
-                      </TableCell>
-                      <TableCell>
+                      </Table.Cell>
+                      <Table.Cell>
                         <div className="flex items-center gap-2">
-                          <Button
+                          <IconButton
                             variant="ghost"
-                            size="icon"
+
                             className="size-7"
                             aria-label={
                               installation.status === "active"
@@ -480,51 +477,49 @@ export default function ProfileDetailPage() {
                             ) : (
                               <ToggleLeft className="text-muted-foreground size-5" />
                             )}
-                          </Button>
-                          <Badge
-                            variant={installation.status === "active" ? "default" : "secondary"}
-                          >
+                          </IconButton>
+                          <Badge variant={installation.status === "active" ? "solid" : "soft"}>
                             {installation.status === "active" ? "Active" : "Installed"}
                           </Badge>
                         </div>
-                      </TableCell>
-                      <TableCell>
+                      </Table.Cell>
+                      <Table.Cell>
                         <Badge variant="outline">{installation.transport}</Badge>
-                      </TableCell>
-                      <TableCell>
+                      </Table.Cell>
+                      <Table.Cell>
                         <Badge variant="outline">{installation.auth_type}</Badge>
-                      </TableCell>
-                      <TableCell>{formatDate(installation.created_at)}</TableCell>
-                      <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" aria-label="Installation actions">
+                      </Table.Cell>
+                      <Table.Cell>{formatDate(installation.created_at)}</Table.Cell>
+                      <Table.Cell>
+                        <DropdownMenu.Root>
+                          <DropdownMenu.Trigger>
+                            <IconButton variant="ghost" aria-label="Installation actions">
                               <MoreHorizontal />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => void openConfig(installation)}>
+                            </IconButton>
+                          </DropdownMenu.Trigger>
+                          <DropdownMenu.Content align="end">
+                            <DropdownMenu.Item onClick={() => void openConfig(installation)}>
                               <Settings />
                               View Config
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
+                            </DropdownMenu.Item>
+                            <DropdownMenu.Separator />
+                            <DropdownMenu.Item
                               className="text-destructive"
                               onClick={() => setPendingRemove(installation)}
                             >
                               <Trash2 />
                               Remove
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
+                            </DropdownMenu.Item>
+                          </DropdownMenu.Content>
+                        </DropdownMenu.Root>
+                      </Table.Cell>
+                    </Table.Row>
                   );
                 })}
-              </TableBody>
-            </Table>
+              </Table.Body>
+            </Table.Root>
           )}
-        </CardContent>
+        </Box>
       </Card>
 
       <AgentInstructionsDialog
@@ -535,14 +530,14 @@ export default function ProfileDetailPage() {
         profileName={profile.name}
       />
 
-      <Dialog open={configDialogOpen} onOpenChange={setConfigDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Server Configuration</DialogTitle>
-            <DialogDescription>
+      <Dialog.Root open={configDialogOpen} onOpenChange={setConfigDialogOpen}>
+        <Dialog.Content>
+          <Flex direction="column" gap="2">
+            <Dialog.Title>Server Configuration</Dialog.Title>
+            <Dialog.Description>
               Configuration for &quot;{selectedInstallation?.name ?? ""}&quot;
-            </DialogDescription>
-          </DialogHeader>
+            </Dialog.Description>
+          </Flex>
           {configLoading ? (
             <div className="text-muted-foreground flex items-center gap-2 py-4 text-sm">
               <Loader2 className="size-4 animate-spin" />
@@ -577,13 +572,13 @@ export default function ProfileDetailPage() {
               </div>
             </div>
           )}
-          <DialogFooter>
+          <Flex justify="end" gap="3" mt="4">
             <Button variant="outline" onClick={() => setConfigDialogOpen(false)}>
               Close
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </Flex>
+        </Dialog.Content>
+      </Dialog.Root>
 
       <ConfirmDialog
         open={pendingRemove !== null}

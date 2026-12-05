@@ -1,6 +1,6 @@
 import { Bot, Clock, Loader2, StopCircle, User, Wrench, WrenchIcon } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@radix-ui/themes";
+import { Button } from "@radix-ui/themes";
 import type { InferenceTurn } from "@/lib/types";
 import type { RunWithMeta } from "@/components/tasks/types";
 import { RunStatusBadge, RunStatusIcon } from "@/components/tasks/ui";
@@ -100,13 +100,17 @@ export function RunDetail({
             <Wrench className="size-3" />
             {run.tool_calls_count ?? 0} tool calls
           </Badge>
-          {run.profile_name ? <Badge variant="secondary">{run.profile_name}</Badge> : null}
+          {run.profile_name ? (
+            <Badge variant="soft" color="gray">
+              {run.profile_name}
+            </Badge>
+          ) : null}
           {run.model_provider_name ? (
             <Badge variant="outline">{run.model_provider_name}</Badge>
           ) : null}
         </div>
         {stoppable && onStop ? (
-          <Button variant="outline" size="sm" disabled={stopping} onClick={onStop}>
+          <Button variant="outline" size="1" disabled={stopping} onClick={onStop}>
             {stopping ? (
               <Loader2 className="size-4 animate-spin" />
             ) : (

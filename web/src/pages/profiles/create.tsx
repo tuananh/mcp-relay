@@ -4,11 +4,10 @@ import { Loader2, Plus } from "lucide-react";
 import { api } from "@/lib/api";
 import { parseError } from "@/lib/utils";
 import { PageContainer, PageHeader } from "@/components/common/page-header";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@radix-ui/themes";
+import { Box, Card, Flex, Heading, Text } from "@radix-ui/themes";
+import { TextField } from "@radix-ui/themes";
+import { TextArea } from "@radix-ui/themes";
 import type { Profile } from "@/lib/types";
 import { validateProfileName } from "@/components/profiles/validation";
 
@@ -51,12 +50,16 @@ export default function ProfilesCreatePage() {
         description="Create a new profile to organize your MCP server configurations, which will be combined into a single MCP Server."
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Profile Details</CardTitle>
-          <CardDescription>Configure your new profile settings below.</CardDescription>
-        </CardHeader>
-        <CardContent>
+      <Card variant="classic" size="2">
+        <Flex direction="column" gap="2">
+          <Heading as="h3" size="3">
+            Profile Details
+          </Heading>
+          <Text as="p" size="2" color="gray">
+            Configure your new profile settings below.
+          </Text>
+        </Flex>
+        <Box>
           {error ? (
             <div
               role="alert"
@@ -68,8 +71,8 @@ export default function ProfilesCreatePage() {
 
           <form onSubmit={handleSubmit} className="space-y-6" noValidate>
             <div className="space-y-2">
-              <Label htmlFor="name">Profile Name</Label>
-              <Input
+              <label htmlFor="name">Profile Name</label>
+              <TextField.Root
                 id="name"
                 value={name}
                 placeholder="e.g., development-setup"
@@ -90,8 +93,8 @@ export default function ProfilesCreatePage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="description">Description (Optional)</Label>
-              <Textarea
+              <label htmlFor="description">Description (Optional)</label>
+              <TextArea
                 id="description"
                 rows={3}
                 value={description}
@@ -119,7 +122,7 @@ export default function ProfilesCreatePage() {
               </Button>
             </div>
           </form>
-        </CardContent>
+        </Box>
       </Card>
 
       <p className="text-muted-foreground text-sm">

@@ -1,6 +1,6 @@
 import { createBrowserRouter, Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "@/contexts/auth";
-import { FullPageSpinner } from "@/components/ui/spinner";
+import { Spinner } from "@radix-ui/themes";
 import { RouteErrorPage } from "@/components/layout/route-error";
 import { ProtectedRoute } from "@/components/layout/protected-route";
 import { AppShell } from "@/components/layout/app-shell";
@@ -43,7 +43,12 @@ import OAuthClientsEditPage from "@/pages/oauth-clients/edit";
 
 function RootLayout() {
   const { loading } = useAuth();
-  if (loading) return <FullPageSpinner />;
+  if (loading)
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Spinner size="3" />
+      </div>
+    );
   return (
     <div className="app-background min-h-screen">
       <Outlet />

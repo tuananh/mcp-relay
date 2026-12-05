@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Theme } from "@radix-ui/themes";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ServersInstallPage from "@/pages/servers/install";
 import ServersRegisterPage from "@/pages/servers/register";
@@ -16,15 +17,17 @@ function jsonResponse(data: unknown, status = 200): Response {
 
 function renderServers(path: string) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/mcp-servers/install" element={<ServersInstallPage />} />
-        <Route path="/mcp-servers/register" element={<ServersRegisterPage />} />
-        <Route path="/profiles/:profileId" element={<div>profile page</div>} />
-        <Route path="/mcp-servers/view" element={<div>servers view</div>} />
-        <Route path="/admin/server-registry/pending" element={<div>pending reviews</div>} />
-      </Routes>
-    </MemoryRouter>,
+    <Theme>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/mcp-servers/install" element={<ServersInstallPage />} />
+          <Route path="/mcp-servers/register" element={<ServersRegisterPage />} />
+          <Route path="/profiles/:profileId" element={<div>profile page</div>} />
+          <Route path="/mcp-servers/view" element={<div>servers view</div>} />
+          <Route path="/admin/server-registry/pending" element={<div>pending reviews</div>} />
+        </Routes>
+      </MemoryRouter>
+    </Theme>,
   );
 }
 

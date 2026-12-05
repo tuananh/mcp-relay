@@ -1,3 +1,4 @@
+import { Theme } from "@radix-ui/themes";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -84,13 +85,15 @@ beforeEach(() => {
 function renderApp(entry: string) {
   return render(
     <OAuthClientCredentialsProvider>
-      <MemoryRouter initialEntries={[entry]}>
-        <Routes>
-          <Route path="/admin/oauth/clients" element={<OAuthClientsListPage />} />
-          <Route path="/admin/oauth/clients/new" element={<OAuthClientsNewPage />} />
-          <Route path="/oauth/authorize" element={<OAuthAuthorizePage />} />
-        </Routes>
-      </MemoryRouter>
+      <Theme>
+        <MemoryRouter initialEntries={[entry]}>
+          <Routes>
+            <Route path="/admin/oauth/clients" element={<OAuthClientsListPage />} />
+            <Route path="/admin/oauth/clients/new" element={<OAuthClientsNewPage />} />
+            <Route path="/oauth/authorize" element={<OAuthAuthorizePage />} />
+          </Routes>
+        </MemoryRouter>
+      </Theme>
     </OAuthClientCredentialsProvider>,
   );
 }

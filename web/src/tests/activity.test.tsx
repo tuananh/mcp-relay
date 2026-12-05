@@ -1,3 +1,4 @@
+import { Theme } from "@radix-ui/themes";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -87,12 +88,14 @@ describe("PlatformAuditPage", () => {
   it("renders logs, applies filters, and navigates to detail", async () => {
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={["/admin/activity/platform-audit"]}>
-        <Routes>
-          <Route path="/admin/activity/platform-audit" element={<ActivityPlatformAuditPage />} />
-          <Route path="/admin/audit-logs/:logId" element={<ActivityAuditLogDetailPage />} />
-        </Routes>
-      </MemoryRouter>,
+      <Theme>
+        <MemoryRouter initialEntries={["/admin/activity/platform-audit"]}>
+          <Routes>
+            <Route path="/admin/activity/platform-audit" element={<ActivityPlatformAuditPage />} />
+            <Route path="/admin/audit-logs/:logId" element={<ActivityAuditLogDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </Theme>,
     );
 
     expect(await screen.findByText("alice@example.com")).toBeInTheDocument();
@@ -100,7 +103,8 @@ describe("PlatformAuditPage", () => {
     expect(screen.getByText("Total Events")).toBeInTheDocument();
     expect(screen.getByText("51")).toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText("Event Type"), "profile_created");
+    await user.click(screen.getByLabelText("Event Type"));
+    await user.click(await screen.findByRole("option", { name: /Profile Created/i }));
     await user.click(screen.getByRole("button", { name: "Apply Filters" }));
 
     await waitFor(() => {
@@ -122,11 +126,13 @@ describe("PlatformAuditPage", () => {
 describe("AuditLogDetailPage", () => {
   it("renders the event summary, user, and formatted details", async () => {
     render(
-      <MemoryRouter initialEntries={["/admin/audit-logs/log-1"]}>
-        <Routes>
-          <Route path="/admin/audit-logs/:logId" element={<ActivityAuditLogDetailPage />} />
-        </Routes>
-      </MemoryRouter>,
+      <Theme>
+        <MemoryRouter initialEntries={["/admin/audit-logs/log-1"]}>
+          <Routes>
+            <Route path="/admin/audit-logs/:logId" element={<ActivityAuditLogDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </Theme>,
     );
 
     expect(await screen.findByRole("heading", { name: "Audit Log Detail" })).toBeInTheDocument();
@@ -153,11 +159,13 @@ describe("AuditLogDetailPage", () => {
     });
 
     render(
-      <MemoryRouter initialEntries={["/admin/audit-logs/log-missing"]}>
-        <Routes>
-          <Route path="/admin/audit-logs/:logId" element={<ActivityAuditLogDetailPage />} />
-        </Routes>
-      </MemoryRouter>,
+      <Theme>
+        <MemoryRouter initialEntries={["/admin/audit-logs/log-missing"]}>
+          <Routes>
+            <Route path="/admin/audit-logs/:logId" element={<ActivityAuditLogDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </Theme>,
     );
 
     expect(await screen.findByText("Audit Log Not Found")).toBeInTheDocument();

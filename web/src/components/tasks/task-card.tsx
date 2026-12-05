@@ -14,14 +14,6 @@ import {
   Webhook,
   Wrench,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { RunDetail } from "@/components/tasks/run-timeline";
 import { TaskParametersDialog } from "@/components/tasks/parameter-form";
@@ -31,6 +23,7 @@ import type { ParameterValues } from "@/components/tasks/parameter-form";
 import type { RunWithMeta, TaskWithMeta } from "@/components/tasks/types";
 import { RunStatusBadge, RunStatusIcon } from "@/components/tasks/ui";
 import { api } from "@/lib/api";
+import { Badge, Button, DropdownMenu, IconButton } from "@radix-ui/themes";
 
 function splitSlug(slug?: string | null): { username: string; taskName: string } {
   if (!slug) return { username: "", taskName: "" };
@@ -225,20 +218,20 @@ export function TaskCard({
     <div className="rounded-lg border">
       <div className="space-y-4 p-4">
         <div className="flex flex-wrap items-start gap-3">
-          <Button
+          <IconButton
             type="button"
             variant="ghost"
-            size="icon"
+
             aria-label={expanded ? "Collapse execution history" : "Expand execution history"}
             onClick={() => setExpanded((previous) => !previous)}
           >
             {expanded ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
-          </Button>
+          </IconButton>
 
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="truncate text-lg font-semibold">{task.name}</h3>
-              <Badge variant={task.is_active ? "default" : "outline"}>
+              <Badge variant={task.is_active ? "solid" : "outline"}>
                 {task.is_active ? "Active" : "Inactive"}
               </Badge>
             </div>
@@ -285,39 +278,42 @@ export function TaskCard({
             <Button
               type="button"
               variant="outline"
-              size="sm"
+              size="1"
               disabled={running || !task.is_active}
               onClick={handleRunClick}
             >
               {running ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4" />}
               {running ? "Running..." : "Run"}
             </Button>
-            <Button type="button" variant="outline" size="sm" onClick={() => setWebhookOpen(true)}>
+            <Button type="button" variant="outline" size="1" onClick={() => setWebhookOpen(true)}>
               <Webhook className="size-4" />
               Webhook
             </Button>
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button type="button" variant="ghost" size="icon" aria-label="Task actions">
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger>
+                <IconButton type="button" variant="ghost" aria-label="Task actions">
                   <MoreHorizontal className="size-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => navigate(`/tasks/${task.id}/edit`)}>
+                </IconButton>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Content align="end">
+                <DropdownMenu.Item onSelect={() => navigate(`/tasks/${task.id}/edit`)}>
                   <Pencil className="size-4" />
                   Edit Task
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setExpanded(true)}>
+                </DropdownMenu.Item>
+                <DropdownMenu.Item onSelect={() => setExpanded(true)}>
                   <Clock className="size-4" />
                   View Runs
-                </DropdownMenuItem>
-                <DropdownMenuItem className="text-destructive" onSelect={() => setDeleteOpen(true)}>
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  className="text-destructive"
+                  onSelect={() => setDeleteOpen(true)}
+                >
                   <Trash2 className="size-4" />
                   Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                </DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Root>
           </div>
         </div>
       </div>
@@ -386,7 +382,7 @@ export function TaskCard({
                       <Button
                         type="button"
                         variant="outline"
-                        size="sm"
+                        size="1"
                         disabled={stopping}
                         onClick={(event) => {
                           event.stopPropagation();

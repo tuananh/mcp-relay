@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, CheckCircle2, FolderPlus, Server, ShieldCheck, UserPlus } from "lucide-react";
 import { PageContainer, PageHeader } from "@/components/common/page-header";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@radix-ui/themes";
+import { Button } from "@radix-ui/themes";
+import { Box, Card, Flex, Heading, Text } from "@radix-ui/themes";
 
 const STEPS = [
   {
@@ -46,46 +46,60 @@ export default function DocsCreateProfilePage() {
 
       <div className="grid gap-6 md:grid-cols-2">
         {STEPS.map((step) => (
-          <Card key={step.title}>
-            <CardHeader>
+          <Card variant="classic" size="2" key={step.title}>
+            <Flex direction="column" gap="2">
               <div className="bg-muted text-muted-foreground mb-2 flex size-10 items-center justify-center rounded-md">
                 <step.icon className="size-5" />
               </div>
-              <CardTitle className="text-lg">{step.title}</CardTitle>
-              <CardDescription>{step.body}</CardDescription>
-            </CardHeader>
+              <Heading as="h3" size="3" className="text-lg">
+                {step.title}
+              </Heading>
+              <Text as="p" size="2" color="gray">
+                {step.body}
+              </Text>
+            </Flex>
           </Card>
         ))}
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Profile endpoint</CardTitle>
-          <CardDescription>
+      <Card variant="classic" size="2">
+        <Flex direction="column" gap="2">
+          <Heading as="h3" size="3">
+            Profile endpoint
+          </Heading>
+          <Text as="p" size="2" color="gray">
             Every profile exposes a Model Context Protocol endpoint that clients can connect to.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+          </Text>
+        </Flex>
+        <Box className="space-y-4">
           <div className="bg-muted rounded-md p-4 font-mono text-sm">
             https://your-mcp-relay-host/api/profiles/&lt;profile-id&gt;/mcp
           </div>
           <div className="flex flex-wrap gap-2">
-            <Badge variant="secondary">Streamable HTTP</Badge>
-            <Badge variant="secondary">OAuth 2.1 + PKCE</Badge>
-            <Badge variant="secondary">Tool-level permissions</Badge>
+            <Badge variant="soft" color="gray">
+              Streamable HTTP
+            </Badge>
+            <Badge variant="soft" color="gray">
+              OAuth 2.1 + PKCE
+            </Badge>
+            <Badge variant="soft" color="gray">
+              Tool-level permissions
+            </Badge>
           </div>
           <p className="text-muted-foreground text-sm">
             After the profile is created you can copy the endpoint from the profile detail page and
             use it in any MCP-compatible client.
           </p>
-        </CardContent>
+        </Box>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>What you can do with a profile</CardTitle>
-        </CardHeader>
-        <CardContent>
+      <Card variant="classic" size="2">
+        <Flex direction="column" gap="2">
+          <Heading as="h3" size="3">
+            What you can do with a profile
+          </Heading>
+        </Flex>
+        <Box>
           <ul className="space-y-2 text-sm">
             {[
               "Install multiple MCP servers and enable or disable individual tools.",
@@ -99,7 +113,7 @@ export default function DocsCreateProfilePage() {
               </li>
             ))}
           </ul>
-        </CardContent>
+        </Box>
       </Card>
     </PageContainer>
   );

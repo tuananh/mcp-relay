@@ -18,20 +18,12 @@ import {
   PageContainer,
   PageHeader,
 } from "@/components/common/page-header";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Badge } from "@radix-ui/themes";
+import { Button } from "@radix-ui/themes";
+import { Box, Card, Flex, Heading } from "@radix-ui/themes";
+import { TextField } from "@radix-ui/themes";
+import { Select } from "@radix-ui/themes";
+import { Table } from "@radix-ui/themes";
 
 type SortField = "timestamp" | "event" | "user_email";
 
@@ -143,7 +135,10 @@ export default function ActivityPlatformAuditPage() {
   };
 
   const SortHeader = ({ label, field }: { label: string; field: SortField }) => (
-    <TableHead className="hover:bg-muted/50 cursor-pointer" onClick={() => toggleSort(field)}>
+    <Table.ColumnHeaderCell
+      className="hover:bg-muted/50 cursor-pointer"
+      onClick={() => toggleSort(field)}
+    >
       <div className="flex items-center gap-1">
         {label}
         {sortField === field ? (
@@ -154,7 +149,7 @@ export default function ActivityPlatformAuditPage() {
           )
         ) : null}
       </div>
-    </TableHead>
+    </Table.ColumnHeaderCell>
   );
 
   return (
@@ -178,35 +173,32 @@ export default function ActivityPlatformAuditPage() {
         <StatCard label="Event Types" value={stats?.event_stats.length ?? 0} icon={Layers} />
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
+      <Card variant="classic" size="2">
+        <Flex direction="column" gap="2">
+          <Heading as="h3" size="3" className="flex items-center gap-2 text-base">
             <Filter className="size-4" />
             Filters
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
+          </Heading>
+        </Flex>
+        <Box className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-2">
-              <Label htmlFor="event-filter">Event Type</Label>
-              <Select
-                id="event-filter"
-                aria-label="Event Type"
-                className="h-8"
-                value={eventFilter}
-                onChange={(event) => setEventFilter(event.target.value)}
-              >
-                <option value="all">All events</option>
-                {allEventValues.map((event) => (
-                  <option key={event} value={event}>
-                    {auditEventLabel(event)}
-                  </option>
-                ))}
-              </Select>
+              <label htmlFor="event-filter">Event Type</label>
+              <Select.Root value={eventFilter} onValueChange={setEventFilter}>
+                <Select.Trigger id="event-filter" aria-label="Event Type" className="h-8" />
+                <Select.Content>
+                  <Select.Item value="all">All events</Select.Item>
+                  {allEventValues.map((event) => (
+                    <Select.Item key={event} value={event}>
+                      {auditEventLabel(event)}
+                    </Select.Item>
+                  ))}
+                </Select.Content>
+              </Select.Root>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email-filter">User Email</Label>
-              <Input
+              <label htmlFor="email-filter">User Email</label>
+              <TextField.Root
                 id="email-filter"
                 aria-label="User Email"
                 className="h-8"
@@ -216,8 +208,8 @@ export default function ActivityPlatformAuditPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="start-date">Start Date</Label>
-              <Input
+              <label htmlFor="start-date">Start Date</label>
+              <TextField.Root
                 id="start-date"
                 aria-label="Start Date"
                 className="h-8"
@@ -227,8 +219,8 @@ export default function ActivityPlatformAuditPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="end-date">End Date</Label>
-              <Input
+              <label htmlFor="end-date">End Date</label>
+              <TextField.Root
                 id="end-date"
                 aria-label="End Date"
                 className="h-8"
@@ -240,43 +232,46 @@ export default function ActivityPlatformAuditPage() {
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={clearFilters}>
+              <Button variant="outline" size="1" onClick={clearFilters}>
                 Clear Filters
               </Button>
-              <Button size="sm" onClick={applyFilters}>
+              <Button size="1" onClick={applyFilters}>
                 Apply Filters
               </Button>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-muted-foreground text-sm">Show:</span>
-              <Select
-                aria-label="Events per page"
-                className="h-8 w-20"
+              <Select.Root
                 value={String(pageSize)}
-                onChange={(event) => {
-                  setPageSize(Number(event.target.value));
+                onValueChange={(value) => {
+                  setPageSize(Number(value));
                   setPage(1);
                   setQueryVersion((version) => version + 1);
                 }}
               >
-                <option value="50">50</option>
-                <option value="100">100</option>
-                <option value="250">250</option>
-              </Select>
+                <Select.Trigger aria-label="Events per page" className="h-8 w-20" />
+                <Select.Content>
+                  <Select.Item value="50">50</Select.Item>
+                  <Select.Item value="100">100</Select.Item>
+                  <Select.Item value="250">250</Select.Item>
+                </Select.Content>
+              </Select.Root>
               <span className="text-muted-foreground text-sm">per page</span>
             </div>
           </div>
-        </CardContent>
+        </Box>
       </Card>
 
       {loading && logs.length === 0 ? (
         <LoadingState label="Loading audit logs..." />
       ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle>Audit Logs</CardTitle>
-          </CardHeader>
-          <CardContent>
+        <Card variant="classic" size="2">
+          <Flex direction="column" gap="2">
+            <Heading as="h3" size="3">
+              Audit Logs
+            </Heading>
+          </Flex>
+          <Box>
             {visibleLogs.length === 0 ? (
               <EmptyState
                 icon={Activity}
@@ -285,23 +280,23 @@ export default function ActivityPlatformAuditPage() {
               />
             ) : (
               <>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
+                <Table.Root>
+                  <Table.Header>
+                    <Table.Row>
                       <SortHeader label="Timestamp" field="timestamp" />
                       <SortHeader label="Event" field="event" />
                       <SortHeader label="User" field="user_email" />
-                      <TableHead>Details</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+                      <Table.ColumnHeaderCell>Details</Table.ColumnHeaderCell>
+                    </Table.Row>
+                  </Table.Header>
+                  <Table.Body>
                     {visibleLogs.map((log) => (
-                      <TableRow
+                      <Table.Row
                         key={log.id}
                         className="cursor-pointer"
                         onClick={() => navigate(`/admin/audit-logs/${log.id}`)}
                       >
-                        <TableCell>
+                        <Table.Cell>
                           <Link
                             to={`/admin/audit-logs/${log.id}`}
                             onClick={(event) => event.stopPropagation()}
@@ -312,16 +307,16 @@ export default function ActivityPlatformAuditPage() {
                               {new Date(log.timestamp).toLocaleTimeString()}
                             </span>
                           </Link>
-                        </TableCell>
-                        <TableCell>
+                        </Table.Cell>
+                        <Table.Cell>
                           <Badge variant="outline">{auditEventLabel(log.event)}</Badge>
-                        </TableCell>
-                        <TableCell className="font-mono text-sm">{log.user_email}</TableCell>
-                        <TableCell>{auditDetailPreview(log.details)}</TableCell>
-                      </TableRow>
+                        </Table.Cell>
+                        <Table.Cell className="font-mono text-sm">{log.user_email}</Table.Cell>
+                        <Table.Cell>{auditDetailPreview(log.details)}</Table.Cell>
+                      </Table.Row>
                     ))}
-                  </TableBody>
-                </Table>
+                  </Table.Body>
+                </Table.Root>
                 <Pagination
                   page={page}
                   pageSize={pageSize}
@@ -330,7 +325,7 @@ export default function ActivityPlatformAuditPage() {
                 />
               </>
             )}
-          </CardContent>
+          </Box>
         </Card>
       )}
     </PageContainer>

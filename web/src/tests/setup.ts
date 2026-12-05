@@ -28,3 +28,23 @@ if (!("ResizeObserver" in globalThis)) {
     value: ResizeObserverStub,
   });
 }
+
+// Radix Select relies on pointer capture and scrollIntoView in jsdom.
+if (!("hasPointerCapture" in window.HTMLElement.prototype)) {
+  Object.defineProperty(window.HTMLElement.prototype, "hasPointerCapture", {
+    configurable: true,
+    value: () => false,
+  });
+}
+if (!("releasePointerCapture" in window.HTMLElement.prototype)) {
+  Object.defineProperty(window.HTMLElement.prototype, "releasePointerCapture", {
+    configurable: true,
+    value: () => {},
+  });
+}
+if (!("scrollIntoView" in window.HTMLElement.prototype)) {
+  Object.defineProperty(window.HTMLElement.prototype, "scrollIntoView", {
+    configurable: true,
+    value: () => {},
+  });
+}

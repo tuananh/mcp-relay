@@ -1,10 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { CheckCircle2, Eye, EyeOff, Loader2, Save, XCircle } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import { Callout } from "@radix-ui/themes";
+import { Button } from "@radix-ui/themes";
+import { TextField } from "@radix-ui/themes";
+import { Select } from "@radix-ui/themes";
 import { Switch } from "@/components/tasks/ui";
 import { api } from "@/lib/api";
 import type { ModelProvider } from "@/lib/types";
@@ -19,14 +18,41 @@ export const PROVIDER_TYPE_LABELS: Record<ProviderType, string> = {
 };
 
 export const MODEL_LABELS: Record<string, string> = {
+  "claude-fable-5-2": "Claude Fable 5.2",
+  "claude-opus-5-5": "Claude Opus 5.5",
+  "claude-sonnet-5-5": "Claude Sonnet 5.5",
+  "claude-haiku-5-5": "Claude Haiku 5.5",
+  "claude-opus-5": "Claude Opus 5",
+  "claude-sonnet-5": "Claude Sonnet 5",
+  "claude-haiku-5": "Claude Haiku 5",
+  "claude-sonnet-4-6": "Claude Sonnet 4.6",
+  "claude-opus-4-5": "Claude Opus 4.5",
+  "claude-sonnet-4-5": "Claude Sonnet 4.5",
+  "claude-haiku-4-5": "Claude Haiku 4.5",
   "claude-opus-4-1": "Claude Opus 4.1",
-  "claude-opus-4-0": "Claude Opus 4",
   "claude-sonnet-4-0": "Claude Sonnet 4",
-  "claude-3-7-sonnet-latest": "Claude Sonnet 3.7",
-  "claude-3-5-haiku-latest": "Claude Haiku 3.5",
+  "gpt-6.2-astra": "GPT-6.2 Astra",
+  "gpt-6.2-sol": "GPT-6.2 Sol",
+  "gpt-6.1-sol": "GPT-6.1 Sol",
+  "gpt-6.1-terra": "GPT-6.1 Terra",
+  "gpt-6-astra": "GPT-6 Astra",
+  "gpt-6-sol": "GPT-6 Sol",
+  "gpt-6-luna": "GPT-6 Luna",
+  "gpt-6-cyber": "GPT-6 Cyber",
+  "gpt-5.6-terra": "GPT-5.6 Terra",
+  "gpt-5.6-sol": "GPT-5.6 Sol",
+  "gpt-5.6-luna": "GPT-5.6 Luna",
+  "gpt-5.6-cyber": "GPT-5.6 Cyber",
+  "gpt-5.5": "GPT-5.5",
+  "gpt-5.5-pro": "GPT-5.5 Pro",
+  "gpt-5.4": "GPT-5.4",
+  "gpt-5.4-mini": "GPT-5.4 mini",
+  "gpt-5.4-pro": "GPT-5.4 Pro",
+  "gpt-5.2": "GPT-5.2",
+  "gpt-5.2-pro": "GPT-5.2 Pro",
+  "gpt-5.1": "GPT-5.1",
   "gpt-5": "GPT-5",
   "gpt-5-mini": "GPT-5 mini",
-  "gpt-5-nano": "GPT-5 nano",
   "gpt-4.1": "GPT-4.1",
   o3: "o3",
   "o4-mini": "o4-mini",
@@ -35,22 +61,41 @@ export const MODEL_LABELS: Record<string, string> = {
 };
 
 const ANTHROPIC_MODELS = [
-  "claude-opus-4-1",
-  "claude-opus-4-0",
-  "claude-sonnet-4-0",
-  "claude-3-7-sonnet-latest",
-  "claude-3-5-haiku-latest",
+  "claude-fable-5-2",
+  "claude-opus-5-5",
+  "claude-sonnet-5-5",
+  "claude-haiku-5-5",
+  "claude-opus-5",
+  "claude-sonnet-5",
+  "claude-sonnet-4-6",
+  "claude-opus-4-5",
+  "claude-sonnet-4-5",
+  "claude-haiku-4-5",
 ];
 
 const OPENAI_MODELS = [
+  "gpt-6.2-astra",
+  "gpt-6.2-sol",
+  "gpt-6.1-sol",
+  "gpt-6.1-terra",
+  "gpt-6-astra",
+  "gpt-6-sol",
+  "gpt-6-luna",
+  "gpt-6-cyber",
+  "gpt-5.6-terra",
+  "gpt-5.6-sol",
+  "gpt-5.6-luna",
+  "gpt-5.6-cyber",
+  "gpt-5.5",
+  "gpt-5.5-pro",
+  "gpt-5.4",
+  "gpt-5.4-mini",
+  "gpt-5.4-pro",
+  "gpt-5.2",
+  "gpt-5.2-pro",
+  "gpt-5.1",
   "gpt-5",
   "gpt-5-mini",
-  "gpt-5-nano",
-  "gpt-4.1",
-  "o3",
-  "o4-mini",
-  "gpt-4o",
-  "gpt-4o-mini",
 ];
 
 const REGIONS = [
@@ -69,8 +114,8 @@ interface TypePreset {
 }
 
 const PRESETS: Record<ProviderType, TypePreset> = {
-  anthropic: { model: "claude-sonnet-4-0", max_tokens: 4096 },
-  openai: { model: "gpt-5", max_tokens: 4096 },
+  anthropic: { model: "claude-opus-5-5", max_tokens: 4096 },
+  openai: { model: "gpt-5.5", max_tokens: 4096 },
   bedrock: {
     model: "anthropic.claude-sonnet-4-20250514-v1:0",
     max_tokens: 4096,
@@ -83,6 +128,7 @@ interface ValidationResult {
   valid: boolean;
   message: string;
   provider_response?: string;
+  models?: string[];
 }
 
 function SecretInput({
@@ -101,27 +147,25 @@ function SecretInput({
   const [visible, setVisible] = useState(false);
   return (
     <div className="space-y-2">
-      <Label htmlFor={id}>{label}</Label>
-      <div className="relative">
-        <Input
-          id={id}
-          type={visible ? "text" : "password"}
-          value={value}
-          placeholder={placeholder}
-          className="pr-10"
-          onChange={(event) => onChange(event.target.value)}
-        />
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="absolute top-0 right-0 h-9 w-9"
-          aria-label={visible ? `Hide ${label}` : `Show ${label}`}
-          onClick={() => setVisible((previous) => !previous)}
-        >
-          {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-        </Button>
-      </div>
+      <label htmlFor={id}>{label}</label>
+      <TextField.Root
+        id={id}
+        type={visible ? "text" : "password"}
+        value={value}
+        placeholder={placeholder}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        <TextField.Slot side="right">
+          <button
+            type="button"
+            aria-label={visible ? `Hide ${label}` : `Show ${label}`}
+            className="text-muted-foreground hover:text-foreground"
+            onClick={() => setVisible((previous) => !previous)}
+          >
+            {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+          </button>
+        </TextField.Slot>
+      </TextField.Root>
     </div>
   );
 }
@@ -155,16 +199,18 @@ export function ModelProviderForm({
   const [submitting, setSubmitting] = useState(false);
   const [validating, setValidating] = useState(false);
   const [validation, setValidation] = useState<ValidationResult | null>(null);
+  const [discoveredModels, setDiscoveredModels] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const secretsRequired = !isEdit || updateSecrets;
   const usesApiKey = providerType !== "bedrock";
-  const modelOptions =
+  const defaultModelOptions =
     providerType === "anthropic"
       ? ANTHROPIC_MODELS
       : providerType === "openai"
         ? OPENAI_MODELS
         : [];
+  const modelOptions = discoveredModels.length > 0 ? discoveredModels : defaultModelOptions;
 
   const changeType = (nextType: ProviderType) => {
     setProviderType(nextType);
@@ -179,6 +225,7 @@ export function ModelProviderForm({
     setSessionToken("");
     setUpdateSecrets(false);
     setValidation(null);
+    setDiscoveredModels([]);
     setError(null);
   };
 
@@ -224,6 +271,14 @@ export function ModelProviderForm({
         },
       });
       setValidation(response);
+      if (response.valid && response.models && response.models.length > 0) {
+        setDiscoveredModels(response.models);
+        if (!response.models.includes(model.trim())) {
+          setModel(response.models[0]);
+        }
+      } else if (!response.valid) {
+        setDiscoveredModels([]);
+      }
     } catch (caught) {
       setValidation({
         valid: false,
@@ -283,15 +338,17 @@ export function ModelProviderForm({
   return (
     <form className="space-y-5" onSubmit={(event) => void handleSubmit(event)}>
       {error ? (
-        <Alert variant="destructive">
-          <XCircle className="size-4" />
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
+        <Callout.Root role="alert" color="red">
+          <Callout.Icon>
+            <XCircle className="size-4" />
+          </Callout.Icon>
+          <Callout.Text>{error}</Callout.Text>
+        </Callout.Root>
       ) : null}
 
       <div className="space-y-2">
-        <Label htmlFor="name">Provider Name</Label>
-        <Input
+        <label htmlFor="name">Provider Name</label>
+        <TextField.Root
           id="name"
           value={name}
           disabled={isEdit || submitting}
@@ -306,21 +363,23 @@ export function ModelProviderForm({
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="provider-type">Provider Type</Label>
-        <Select
-          id="provider-type"
+        <label htmlFor="provider-type">Provider Type</label>
+        <Select.Root
           value={providerType}
+          onValueChange={(value) => changeType(value as ProviderType)}
           disabled={isEdit || submitting}
-          onChange={(event) => changeType(event.target.value as ProviderType)}
         >
-          {(Object.entries(PROVIDER_TYPE_LABELS) as [ProviderType, string][]).map(
-            ([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ),
-          )}
-        </Select>
+          <Select.Trigger id="provider-type" className="w-full" />
+          <Select.Content>
+            {(Object.entries(PROVIDER_TYPE_LABELS) as [ProviderType, string][]).map(
+              ([value, label]) => (
+                <Select.Item key={value} value={value}>
+                  {label}
+                </Select.Item>
+              ),
+            )}
+          </Select.Content>
+        </Select.Root>
         {isEdit ? (
           <p className="text-muted-foreground text-xs">
             Provider type cannot be changed after creation.
@@ -347,8 +406,8 @@ export function ModelProviderForm({
 
       {providerType === "openai-compatible" ? (
         <div className="space-y-2">
-          <Label htmlFor="base-url">Base URL</Label>
-          <Input
+          <label htmlFor="base-url">Base URL</label>
+          <TextField.Root
             id="base-url"
             value={baseUrl}
             placeholder="https://api.example.com/v1"
@@ -362,17 +421,20 @@ export function ModelProviderForm({
 
       {providerType === "bedrock" ? (
         <div className="space-y-2">
-          <Label htmlFor="region">AWS Region</Label>
-          <Select id="region" value={region} onChange={(event) => setRegion(event.target.value)}>
-            {REGIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-            {region && !REGIONS.some((option) => option.value === region) ? (
-              <option value={region}>{region}</option>
-            ) : null}
-          </Select>
+          <label htmlFor="region">AWS Region</label>
+          <Select.Root value={region || undefined} onValueChange={setRegion}>
+            <Select.Trigger id="region" placeholder="Select a region" className="w-full" />
+            <Select.Content>
+              {REGIONS.map((option) => (
+                <Select.Item key={option.value} value={option.value}>
+                  {option.label}
+                </Select.Item>
+              ))}
+              {region && !REGIONS.some((option) => option.value === region) ? (
+                <Select.Item value={region}>{region}</Select.Item>
+              ) : null}
+            </Select.Content>
+          </Select.Root>
         </div>
       ) : null}
 
@@ -403,8 +465,8 @@ export function ModelProviderForm({
             onChange={setSecretKey}
           />
           <div className="space-y-2">
-            <Label htmlFor="session-token">Session Token (Optional)</Label>
-            <Input
+            <label htmlFor="session-token">Session Token (Optional)</label>
+            <TextField.Root
               id="session-token"
               value={sessionToken}
               placeholder="For temporary credentials"
@@ -415,20 +477,23 @@ export function ModelProviderForm({
       ) : null}
 
       <div className="space-y-2">
-        <Label htmlFor="model">Model</Label>
+        <label htmlFor="model">Model</label>
         {providerType === "anthropic" || providerType === "openai" ? (
-          <Select id="model" value={model} onChange={(event) => setModel(event.target.value)}>
-            {model && !modelOptions.includes(model) ? (
-              <option value={model}>{MODEL_LABELS[model] ?? model}</option>
-            ) : null}
-            {modelOptions.map((value) => (
-              <option key={value} value={value}>
-                {MODEL_LABELS[value] ?? value}
-              </option>
-            ))}
-          </Select>
+          <Select.Root value={model || undefined} onValueChange={setModel}>
+            <Select.Trigger id="model" placeholder="Select a model" className="w-full" />
+            <Select.Content>
+              {model && !modelOptions.includes(model) ? (
+                <Select.Item value={model}>{MODEL_LABELS[model] ?? model}</Select.Item>
+              ) : null}
+              {modelOptions.map((value) => (
+                <Select.Item key={value} value={value}>
+                  {MODEL_LABELS[value] ?? value}
+                </Select.Item>
+              ))}
+            </Select.Content>
+          </Select.Root>
         ) : (
-          <Input
+          <TextField.Root
             id="model"
             value={model}
             placeholder={
@@ -442,8 +507,8 @@ export function ModelProviderForm({
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="max-tokens">Max Tokens</Label>
-        <Input
+        <label htmlFor="max-tokens">Max Tokens</label>
+        <TextField.Root
           id="max-tokens"
           type="number"
           min={1}
@@ -457,7 +522,6 @@ export function ModelProviderForm({
       <Button
         type="button"
         variant="outline"
-        className="w-full"
         disabled={validating}
         onClick={() => void validateConfiguration()}
       >
