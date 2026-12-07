@@ -1,0 +1,16 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    stack: mcp-relay-local
+
+scrape_configs:
+  - job_name: mcp-relay
+    metrics_path: /metrics
+    # The API runs on the host (make api) and binds its admin listener to
+    # 127.0.0.1:9464 by default. Prometheus uses host networking in
+    # docker-compose.yml, so it shares the host loopback interface.
+    static_configs:
+      - targets: ["127.0.0.1:9464"]
+        labels:
+          service: mcp-relay-api

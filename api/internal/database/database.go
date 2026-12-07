@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/exaring/otelpgx"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"go.opentelemetry.io/otel/metric"
 )
 
 // DB is a thin wrapper around a pgx pool.
@@ -16,8 +18,24 @@ type DB struct {
 	Pool *pgxpool.Pool
 }
 
+// Option customizes the connection pool.
+type Option func(*openOptions)
+
+type openOptions struct {
+	meterProvider metric.MeterProvider
+}
+
+// WithMeterProvider instruments database operations with OpenTelemetry.
+func WithMeterProvider(mp metric.MeterProvider) Option {
+	return func(o *openOptions) { o.meterProvider = mp }
+}
+
 // Open creates the connection pool. It does not ping the database; call Ping.
-func Open(ctx context.Context, databaseURL string) (*DB, error) {
+func Open(ctx context.Context, databaseURL string, opts ...Option) (*DB, error) {
+	var o openOptions
+	for _, opt := range opts {
+		opt(&o)
+	}
 	cfg, err := pgxpool.ParseConfig(databaseURL)
 	if err != nil {
 		return nil, fmt.Errorf("parse database url: %w", err)
@@ -26,6 +44,10 @@ func Open(ctx context.Context, databaseURL string) (*DB, error) {
 	cfg.MaxConns = 10
 	cfg.MaxConnLifetime = time.Hour
 	cfg.MaxConnIdleTime = 30 * time.Minute
+
+	if o.meterProvider != nil {
+		cfg.ConnConfig.Tracer = otelpgx.NewTracer(otelpgx.WithMeterProvider(o.meterProvider))
+	}
 
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {

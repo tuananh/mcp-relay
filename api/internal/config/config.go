@@ -3,10 +3,12 @@ package config
 
 import (
 	"fmt"
+	"net"
 	"net/url"
 	"os"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Config is the fully validated runtime configuration.
@@ -42,6 +44,8 @@ type Config struct {
 
 	TaskProcessIntervalMS int
 	MaxToolRoundtrips     int
+	// TaskToolSearch defers MCP tool definitions behind a tool_search meta-tool.
+	TaskToolSearch bool
 
 	AWSSESFrom             string
 	AWSSESConfigurationSet string
@@ -49,6 +53,21 @@ type Config struct {
 	ResendFrom             string
 
 	WebhookPolicyAllowInternal []string
+
+	// Telemetry / metrics (see docs/spec/metrics.md).
+	MetricsEnabled           bool
+	MetricsExporter          string
+	MetricsAddr              string
+	MetricsPath              string
+	MetricsBearerToken       string
+	MetricsCollectInterval   time.Duration
+	MetricsToolLabels        bool
+	MetricsMaxServers        int
+	MetricsMaxTools          int
+	OTELServiceName          string
+	OTELExporterEndpoint     string
+	OTELExporterProtocol     string
+	OTELMetricExportInterval time.Duration
 }
 
 // IsDevelopment reports whether the process runs in development mode.
@@ -87,6 +106,24 @@ func parseURL(key, v string) error {
 		return fmt.Errorf("%s: Invalid url", key)
 	}
 	return nil
+}
+
+func parseDuration(key, v string) (time.Duration, error) {
+	d, err := time.ParseDuration(strings.TrimSpace(v))
+	if err != nil || d <= 0 {
+		return 0, fmt.Errorf("%s: Expected a positive duration, received '%s'", key, v)
+	}
+	return d, nil
+}
+
+func parseBool(key, v string) (bool, error) {
+	switch strings.ToLower(strings.TrimSpace(v)) {
+	case "1", "true", "yes", "on":
+		return true, nil
+	case "0", "false", "no", "off":
+		return false, nil
+	}
+	return false, fmt.Errorf("%s: Expected a boolean, received '%s'", key, v)
 }
 
 func parseInt(key, v string) (int, error) {
@@ -174,6 +211,9 @@ func Load() (*Config, error) {
 	if c.MaxToolRoundtrips, err = parseInt("MAX_TOOL_ROUNDTRIPS", env("MAX_TOOL_ROUNDTRIPS", "5")); err != nil {
 		add(err)
 	}
+	if c.TaskToolSearch, err = parseBool("TASK_TOOL_SEARCH", env("TASK_TOOL_SEARCH", "true")); err != nil {
+		add(err)
+	}
 
 	c.AWSSESFrom = strings.TrimSpace(env("AWS_SES_FROM", ""))
 	c.AWSSESConfigurationSet = strings.TrimSpace(env("AWS_SES_CONFIGURATION_SET", ""))
@@ -191,6 +231,61 @@ func Load() (*Config, error) {
 		if s = strings.TrimSpace(s); s != "" {
 			c.WebhookPolicyAllowInternal = append(c.WebhookPolicyAllowInternal, s)
 		}
+	}
+
+	// Telemetry / metrics.
+	if c.MetricsEnabled, err = parseBool("METRICS_ENABLED", env("METRICS_ENABLED", "true")); err != nil {
+		add(err)
+	}
+	if c.NodeEnv == "test" {
+		c.MetricsEnabled = false
+	}
+	c.MetricsExporter = env("METRICS_EXPORTER", "prometheus")
+	switch c.MetricsExporter {
+	case "prometheus", "otlp", "both", "none":
+	default:
+		add(fmt.Errorf("METRICS_EXPORTER: Invalid enum value. Expected 'prometheus' | 'otlp' | 'both' | 'none', received '%s'", c.MetricsExporter))
+	}
+	c.MetricsAddr = env("METRICS_ADDR", "127.0.0.1:9464")
+	if c.MetricsEnabled && c.MetricsExporter != "none" {
+		if _, _, splitErr := net.SplitHostPort(c.MetricsAddr); splitErr != nil {
+			add(fmt.Errorf("METRICS_ADDR: Expected host:port, received '%s'", c.MetricsAddr))
+		}
+	}
+	c.MetricsPath = env("METRICS_PATH", "/metrics")
+	if !strings.HasPrefix(c.MetricsPath, "/") {
+		add(fmt.Errorf("METRICS_PATH: Expected a path starting with '/', received '%s'", c.MetricsPath))
+	}
+	c.MetricsBearerToken = env("METRICS_BEARER_TOKEN", "")
+	if c.MetricsCollectInterval, err = parseDuration("METRICS_COLLECT_INTERVAL", env("METRICS_COLLECT_INTERVAL", "60s")); err != nil {
+		add(err)
+	}
+	if c.MetricsToolLabels, err = parseBool("METRICS_TOOL_LABELS", env("METRICS_TOOL_LABELS", "true")); err != nil {
+		add(err)
+	}
+	if c.MetricsMaxServers, err = parseInt("METRICS_MAX_SERVERS", env("METRICS_MAX_SERVERS", "500")); err != nil {
+		add(err)
+	} else if c.MetricsMaxServers <= 0 {
+		add(fmt.Errorf("METRICS_MAX_SERVERS: Expected a positive number, received %d", c.MetricsMaxServers))
+	}
+	if c.MetricsMaxTools, err = parseInt("METRICS_MAX_TOOLS", env("METRICS_MAX_TOOLS", "2000")); err != nil {
+		add(err)
+	} else if c.MetricsMaxTools <= 0 {
+		add(fmt.Errorf("METRICS_MAX_TOOLS: Expected a positive number, received %d", c.MetricsMaxTools))
+	}
+	c.OTELServiceName = env("OTEL_SERVICE_NAME", "mcp-relay")
+	c.OTELExporterEndpoint = strings.TrimSpace(env("OTEL_EXPORTER_OTLP_ENDPOINT", ""))
+	if c.OTELExporterEndpoint != "" {
+		add(parseURL("OTEL_EXPORTER_OTLP_ENDPOINT", c.OTELExporterEndpoint))
+	}
+	c.OTELExporterProtocol = env("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
+	switch c.OTELExporterProtocol {
+	case "http/protobuf", "http/json":
+	default:
+		add(fmt.Errorf("OTEL_EXPORTER_OTLP_PROTOCOL: Only http/protobuf and http/json are supported, received '%s'", c.OTELExporterProtocol))
+	}
+	if c.OTELMetricExportInterval, err = parseDuration("OTEL_METRIC_EXPORT_INTERVAL", env("OTEL_METRIC_EXPORT_INTERVAL", "60s")); err != nil {
+		add(err)
 	}
 
 	if len(errs) > 0 {

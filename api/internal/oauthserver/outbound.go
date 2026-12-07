@@ -14,6 +14,8 @@ import (
 	"strings"
 	"time"
 
+	"mcp-relay/api/internal/telemetry"
+
 	"mcp-relay/api/internal/security"
 )
 
@@ -36,7 +38,7 @@ func (c *OutboundClient) httpClient() *http.Client {
 	if c.HTTP != nil {
 		return c.HTTP
 	}
-	return &http.Client{Timeout: 30 * time.Second}
+	return telemetry.WrapClient(&http.Client{Timeout: 30 * time.Second}, "oauth")
 }
 
 // jsFormEncode implements the application/x-www-form-urlencoded serializer
@@ -245,7 +247,7 @@ func (s *Service) PerformDCR(ctx context.Context, meta DCRMetadata, endpoint, se
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
-	client := &http.Client{Timeout: 30 * time.Second}
+	client := telemetry.WrapClient(&http.Client{Timeout: 30 * time.Second}, "oauth")
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err

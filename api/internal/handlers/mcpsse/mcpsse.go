@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"go.opentelemetry.io/otel/metric"
 
 	"mcp-relay/api/internal/audit"
 	"mcp-relay/api/internal/auth"
@@ -22,6 +23,7 @@ import (
 	"mcp-relay/api/internal/rbac"
 	"mcp-relay/api/internal/security"
 	"mcp-relay/api/internal/storage"
+	"mcp-relay/api/internal/telemetry"
 )
 
 // Handler serves the registry SSE test stream.
@@ -168,6 +170,19 @@ func (h *Handler) stream(w http.ResponseWriter, r *http.Request) {
 	header.Set("Access-Control-Allow-Headers", "Cache-Control")
 	w.WriteHeader(http.StatusOK)
 	mcpclient.Flush(w)
+
+	sessionStart := time.Now()
+	m := telemetry.Default().Metrics()
+	sessionAttrs := metric.WithAttributes(
+		telemetry.AttrSurface.String(telemetry.SurfaceServerSSE),
+		telemetry.AttrMCPProtocolVersion.String("2024-11-05"),
+	)
+	m.ActiveSessions.Add(r.Context(), 1, sessionAttrs)
+	defer func() {
+		m.ActiveSessions.Add(context.Background(), -1, sessionAttrs)
+		m.MCPServerSessionDuration.Record(context.Background(), time.Since(sessionStart).Seconds(), sessionAttrs)
+	}()
+
 	stream := &mcpclient.EventStream{W: w}
 
 	now := time.Now().UnixMilli()

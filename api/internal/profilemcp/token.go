@@ -13,6 +13,7 @@ import (
 	"mcp-relay/api/internal/config"
 	"mcp-relay/api/internal/mcpclient"
 	"mcp-relay/api/internal/security"
+	"mcp-relay/api/internal/telemetry"
 )
 
 // OAuthToken is the sealed upstream token payload (camelCase, epoch millis).
@@ -52,37 +53,61 @@ func (s *Session) validAccessToken(ctx context.Context, row serverRow) string {
 		}
 		return ""
 	}
-	if row.DCRClient == nil {
-		if s.Log != nil {
-			s.Log.Error("no DCR client credentials found for OAuth token refresh",
-				"installation", row.InstallationName, "server", row.ServerName)
-		}
-		return ""
-	}
-
-	clientID, _ := row.DCRClient["client_id"].(string)
-	clientSecret := ""
-	if encrypted, _ := row.DCRClient["encrypted_client_secret"].(string); encrypted != "" {
-		key := InstallationKey(s.Config.IronSecret, row.InstallationID)
-		secret, err := mcpclient.UnsealStringWithKey(encrypted, key)
-		if err != nil {
-			if s.Log != nil {
-				s.Log.Error("failed to decrypt DCR client secret", "installation", row.InstallationName, "error", err)
-			}
-			return ""
-		}
-		clientSecret = secret
-	}
 
 	var authRaw []byte
 	if err := s.DB.QueryRow(ctx, `SELECT auth_config FROM mcp_servers WHERE id = $1`, row.ServerID).Scan(&authRaw); err != nil {
 		if s.Log != nil {
 			s.Log.Error("server not found for token refresh", "server", row.ServerName, "error", err)
 		}
+		telemetry.Default().Metrics().RecordOAuthTokenRefresh(ctx, err)
 		return ""
 	}
 	authConfig := decodeObject(authRaw)
 	authConfig = decryptAuthConfig(s.Config, authConfig)
+
+	// Prefer dynamically registered client credentials, then fall back to the
+	// manually configured client. GitLab and other PKCE-only providers never
+	// get a DCR client, so requiring one made their refresh path unreachable.
+	clientID := ""
+	clientSecret := ""
+	if row.DCRClient != nil {
+		clientID, _ = row.DCRClient["client_id"].(string)
+		if encrypted, _ := row.DCRClient["encrypted_client_secret"].(string); encrypted != "" {
+			key := InstallationKey(s.Config.IronSecret, row.InstallationID)
+			secret, err := mcpclient.UnsealStringWithKey(encrypted, key)
+			if err != nil {
+				if s.Log != nil {
+					s.Log.Error("failed to decrypt DCR client secret", "installation", row.InstallationName, "error", err)
+				}
+				return ""
+			}
+			clientSecret = secret
+		}
+	}
+	if clientID == "" {
+		clientID, _ = authConfig["clientId"].(string)
+		if clientID == "" {
+			clientID, _ = authConfig["client_id"].(string)
+		}
+	}
+	if clientSecret == "" {
+		clientSecret, _ = authConfig["clientSecret"].(string)
+		if strings.HasPrefix(clientSecret, "Fe26.2*") {
+			if s.Log != nil {
+				s.Log.Error("failed to decrypt configured OAuth client secret",
+					"installation", row.InstallationName, "server", row.ServerName)
+			}
+			clientSecret = ""
+		}
+	}
+	if clientID == "" {
+		if s.Log != nil {
+			s.Log.Error("no client credentials available for OAuth token refresh",
+				"installation", row.InstallationName, "server", row.ServerName)
+		}
+		telemetry.Default().Metrics().RecordOAuthTokenRefresh(ctx, fmt.Errorf("no client credentials available"))
+		return ""
+	}
 
 	oc := &oauthClient{
 		clientID:     clientID,
@@ -111,8 +136,10 @@ func (s *Session) validAccessToken(ctx context.Context, row serverRow) string {
 		if s.Log != nil {
 			s.Log.Error("failed to refresh OAuth token", "installation", row.InstallationName, "server", row.ServerName, "error", err)
 		}
+		telemetry.Default().Metrics().RecordOAuthTokenRefresh(ctx, err)
 		return ""
 	}
+	telemetry.Default().Metrics().RecordOAuthTokenRefresh(ctx, nil)
 
 	rawToken, err := json.Marshal(newToken)
 	if err != nil {

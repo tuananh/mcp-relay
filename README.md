@@ -44,6 +44,7 @@ Organizations adopting MCP quickly run into practical questions: which servers a
 - **Per-user credentials, never shared.** Upstream OAuth is handled per installation: MCP Relay runs authorization-code + PKCE flows and supports Dynamic Client Registration (DCR) where the provider allows it. Client secrets and tokens are encrypted at rest, bound to the profile resource, and used only for that profile's endpoint.
 - **Identity and access control.** OIDC login, session/API-key authentication and RBAC capabilities determine who can publish servers, manage users, run tasks or administer OAuth clients.
 - **Audit logging.** Profile changes, server installations, registry reviews, tool calls and task runs are recorded in the audit log.
+- **Token-efficient tool loading.** MCP tool definitions can dwarf the task prompt: a profile with 126 tools serializes to roughly 330 KB (~55K tokens) on every model turn. MCP Relay indexes the catalog and advertises a single `tool_search` tool instead; the model loads only the tools it needs. In local measurements this cut input from ~55K to ~4–8K tokens per call. It is on by default (`TASK_TOOL_SEARCH=true`) and the design is documented in [`tool-search.md`](docs/spec/tool-search.md).
 - **Centralized LLM providers.** Admins configure OpenAI, OpenAI-compatible, Anthropic and Bedrock credentials once. Provider secrets stay server-side and are never distributed to end users; tasks use the configured provider under the user's permissions.
 - **Automation without exposing credentials.** Tasks combine prompts, MCP tools and output actions — structured output, email, webhooks or task chains — while credentials and policy remain on the server.
 - **Self-hosted by design.** Runs on Postgres, an S3-compatible object store and your existing OIDC provider, with no external control plane.
@@ -97,8 +98,37 @@ Highlights:
 - `CORS_ORIGIN` — the console origin; also used to build the OIDC `redirect_uri` and post-login redirect.
 - `AWS_*`, `S3_*` — S3-compatible storage for server logos. The compose stack starts [Garage](https://garagehq.deuxfleurs.fr/) and pre-creates the `mcp-relay-assets` bucket; any S3-compatible store works.
 - `TASK_PROCESS_INTERVAL_MS`, `MAX_TOOL_ROUNDTRIPS` — task-runner tuning.
+- `TASK_TOOL_SEARCH` (default `true`) — defer MCP tool definitions behind a
+  local `tool_search` tool; set to `false` to send the full catalog on every
+  model call.
 - `AWS_SES_FROM` or `RESEND_API_KEY`/`RESEND_FROM` — task email output.
 - `WEBHOOK_POLICY_ALLOW_INTERNAL` — SSRF allow-list for webhook output actions.
+- `METRICS_*`, `OTEL_*` — metrics export. Enabled by default on a loopback
+  admin listener (`127.0.0.1:9464/metrics`); see
+  [`docs/spec/metrics.md`](docs/spec/metrics.md).
+
+## Observability
+
+The API exports OpenTelemetry metrics for HTTP, the database, outbound MCP
+calls, tool usage by server/tool, task runs and model token consumption. A
+Prometheus scrape endpoint is on by default at
+`http://127.0.0.1:9464/metrics`; OTLP push is available with
+`METRICS_EXPORTER=otlp`.
+
+A local Prometheus + Grafana stack with a provisioned dashboard lives in the
+compose file:
+
+```bash
+docker compose up -d prometheus grafana   # or: make obs
+```
+
+- Grafana: <http://127.0.0.1:3001> (anonymous admin, loopback only)
+- Prometheus: <http://127.0.0.1:9090>
+
+The dashboard shows request rate and latency, tool calls and errors per server,
+top tools, upstream MCP latency, task outcomes, tokens and database pool
+saturation. The API must be running on the host (Prometheus scrapes
+`127.0.0.1:9464` through host networking).
 
 ## API
 

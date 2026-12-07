@@ -40,6 +40,7 @@ import (
 	"mcp-relay/api/internal/session"
 	"mcp-relay/api/internal/storage"
 	"mcp-relay/api/internal/tasks"
+	"mcp-relay/api/internal/telemetry"
 )
 
 // App bundles the assembled application.
@@ -80,8 +81,12 @@ func New(ctx context.Context, cfg *config.Config, db *database.DB, log *slog.Log
 		log.Warn("failed to initialize S3 bucket - file uploads may not work", "error", err, "bucket", cfg.S3BucketName)
 	}
 
+	telemetry.Default().RegisterPool(db.Pool)
+	telemetry.Default().StartInventory(ctx, db, cfg.MetricsCollectInterval, log)
+
 	r := chi.NewRouter()
 	r.Use(httpx.Recover(log))
+	r.Use(telemetry.Default().Middleware())
 	r.Use(httpx.HeadAsGet)
 	r.Use(httpx.AccessLog(log))
 	r.Use(httpx.CORS(cfg.CORSOrigins()))

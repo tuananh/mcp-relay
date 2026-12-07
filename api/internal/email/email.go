@@ -19,6 +19,7 @@ import (
 	sestypes "github.com/aws/aws-sdk-go-v2/service/sesv2/types"
 
 	"mcp-relay/api/internal/config"
+	"mcp-relay/api/internal/telemetry"
 )
 
 // Params is an email output request.
@@ -92,7 +93,7 @@ func (s *Service) Send(ctx context.Context, p Params) Result {
 }
 
 func (s *Service) sendSES(ctx context.Context, p Params, html, text string) Result {
-	opts := []func(*awsconfig.LoadOptions) error{awsconfig.WithRegion(s.cfg.AWSRegion)}
+	opts := []func(*awsconfig.LoadOptions) error{awsconfig.WithRegion(s.cfg.AWSRegion), awsconfig.WithHTTPClient(telemetry.WrapClient(nil, "ses"))}
 	if s.cfg.AWSAccessKeyID != "" && s.cfg.AWSSecretAccessKey != "" {
 		opts = append(opts, awsconfig.WithCredentialsProvider(credentials.NewStaticCredentialsProvider(
 			s.cfg.AWSAccessKeyID, s.cfg.AWSSecretAccessKey, "",
@@ -155,7 +156,7 @@ func (s *Service) sendResend(ctx context.Context, p Params, html, text string) R
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+s.cfg.ResendAPIKey)
-	client := &http.Client{Timeout: 30 * time.Second}
+	client := telemetry.WrapClient(&http.Client{Timeout: 30 * time.Second}, "email")
 	resp, err := client.Do(req)
 	if err != nil {
 		return Result{Success: false, Error: err.Error()}

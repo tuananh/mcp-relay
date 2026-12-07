@@ -16,6 +16,7 @@ import (
 	"mcp-relay/api/internal/config"
 	"mcp-relay/api/internal/database"
 	"mcp-relay/api/internal/mcpclient"
+	"mcp-relay/api/internal/telemetry"
 )
 
 // Mode selects the variant of the aggregation query.
@@ -40,21 +41,25 @@ type Session struct {
 	ProfileID string
 	UserID    string
 	Mode      Mode
+	// Surface describes where tool calls originate for metrics attribution.
+	Surface string
 
-	proxy       *mcpclient.Proxy
-	filterOrder []string
-	filters     map[string]map[string]struct{}
-	initialized bool
+	proxy                *mcpclient.Proxy
+	filterOrder          []string
+	filters              map[string]map[string]struct{}
+	serverByInstallation map[string]string
+	authByInstallation   map[string]string
+	initialized          bool
 }
 
 // NewSession builds a ProfileSession-equivalent (variant A).
 func NewSession(db *database.DB, cfg *config.Config, log *slog.Logger, profileID, userID string) *Session {
-	return &Session{DB: db, Config: cfg, Log: log, ProfileID: profileID, UserID: userID, Mode: ModeSession}
+	return &Session{DB: db, Config: cfg, Log: log, ProfileID: profileID, UserID: userID, Mode: ModeSession, Surface: telemetry.SurfaceProfileJSONRPC}
 }
 
 // NewClient builds a ProfileClient-equivalent (variant B).
 func NewClient(db *database.DB, cfg *config.Config, log *slog.Logger, profileID, userID string) *Session {
-	return &Session{DB: db, Config: cfg, Log: log, ProfileID: profileID, UserID: userID, Mode: ModeClient}
+	return &Session{DB: db, Config: cfg, Log: log, ProfileID: profileID, UserID: userID, Mode: ModeClient, Surface: telemetry.SurfaceProfileStreamable}
 }
 
 type serverRow struct {
@@ -123,9 +128,13 @@ func (s *Session) Initialize(ctx context.Context) error {
 
 	s.filterOrder = make([]string, 0, len(rows))
 	s.filters = make(map[string]map[string]struct{}, len(rows))
+	s.serverByInstallation = make(map[string]string, len(rows))
+	s.authByInstallation = make(map[string]string, len(rows))
 	servers := make([]mcpclient.ServerConfig, 0, len(rows))
 
 	for _, row := range rows {
+		s.serverByInstallation[row.InstallationName] = row.ServerName
+		s.authByInstallation[row.InstallationName] = row.AuthType
 		accessToken := s.validAccessToken(ctx, row)
 		enabled := enabledToolSet(row.ServerName, row.InstallationName, row.AllowedTools)
 		s.filterOrder = append(s.filterOrder, row.InstallationName)
@@ -140,6 +149,7 @@ func (s *Session) Initialize(ctx context.Context) error {
 		}
 		cfg := mcpclient.ServerConfig{
 			Name:        row.InstallationName,
+			ServerName:  row.ServerName,
 			Endpoint:    row.Endpoint,
 			AccessToken: accessToken,
 		}
@@ -250,7 +260,31 @@ func (s *Session) ListTools(ctx context.Context) ([]map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return s.FilterTools(tools), nil
+	filtered := s.FilterTools(tools)
+	counts := map[string]int{}
+	for _, tool := range filtered {
+		name, _ := tool["name"].(string)
+		installation, _, ok := s.matchInstallation(name)
+		if !ok {
+			continue
+		}
+		counts[s.serverByInstallation[installation]]++
+	}
+	m := telemetry.Default().Metrics()
+	for server, n := range counts {
+		m.RecordToolsListed(ctx, server, s.Surface, n)
+	}
+	return filtered, nil
+}
+
+// ResolveTool maps a prefixed tool name to the registry server and upstream
+// tool name for metrics attribution.
+func (s *Session) ResolveTool(toolName string) (server, tool string) {
+	installation, actual, ok := s.matchInstallation(toolName)
+	if !ok {
+		return "", ""
+	}
+	return s.serverByInstallation[installation], actual
 }
 
 // FilterTools applies the installation-prefix / allowed_tools rules.
@@ -287,30 +321,43 @@ func (s *Session) matchInstallation(toolName string) (installation, actual strin
 // CallTool resolves the prefixed tool name, checks the enabled set and calls
 // the upstream server.
 func (s *Session) CallTool(ctx context.Context, toolName string, args json.RawMessage) (json.RawMessage, error) {
+	m := telemetry.Default().Metrics()
 	if s.proxy == nil {
 		return nil, errors.New("ProfileSession not initialized")
 	}
 	if toolName == "" {
+		m.RecordToolDenied(ctx, "", "", s.Surface, telemetry.ReasonUnknownTool)
 		return nil, errors.New("Tool name is required")
 	}
 	installation, actual, ok := s.matchInstallation(toolName)
 	if !ok {
+		m.RecordToolDenied(ctx, "", toolName, s.Surface, telemetry.ReasonUnknownTool)
 		return nil, fmt.Errorf("Tool '%s' does not match any installation in this profile", toolName)
 	}
+	server := s.serverByInstallation[installation]
 	allowed, found := s.filters[installation]
 	if !found {
+		m.RecordToolDenied(ctx, server, actual, s.Surface, telemetry.ReasonUnknownServer)
 		return nil, fmt.Errorf("Installation '%s' not found in this profile", installation)
 	}
 	if _, enabled := allowed[actual]; !enabled {
+		m.RecordToolDenied(ctx, server, actual, s.Surface, telemetry.ReasonNotInProfile)
 		return nil, fmt.Errorf("Tool '%s' is not enabled for installation '%s'", actual, installation)
 	}
 	var arguments any = map[string]any{}
 	if len(args) > 0 {
 		if err := json.Unmarshal(args, &arguments); err != nil {
+			m.RecordToolCall(ctx, server, actual, s.Surface, s.authByInstallation[installation], telemetry.OutcomeError, err)
 			return nil, err
 		}
 	}
-	return s.proxy.CallTool(ctx, toolName, arguments)
+	raw, err := s.proxy.CallTool(ctx, toolName, arguments)
+	if err != nil {
+		m.RecordToolCall(ctx, server, actual, s.Surface, s.authByInstallation[installation], telemetry.OutcomeError, err)
+		return nil, err
+	}
+	m.RecordToolCall(ctx, server, actual, s.Surface, s.authByInstallation[installation], telemetry.OutcomeSuccess, nil)
+	return raw, nil
 }
 
 // Close releases the (pool-less) proxy.
@@ -340,6 +387,7 @@ func NewExecutor(db *database.DB, cfg *config.Config, log *slog.Logger) *Executo
 // ListTools returns the profile's tools as AI tool definitions.
 func (e *Executor) ListTools(ctx context.Context, profileID, userID string) ([]ai.ToolDef, error) {
 	session := NewSession(e.DB, e.Config, e.Log, profileID, userID)
+	session.Surface = telemetry.SurfaceTask
 	defer func() { _ = session.Close(ctx) }()
 	if err := session.Initialize(ctx); err != nil {
 		return nil, err
@@ -352,7 +400,8 @@ func (e *Executor) ListTools(ctx context.Context, profileID, userID string) ([]a
 	for _, tool := range tools {
 		name, _ := tool["name"].(string)
 		desc, _ := tool["description"].(string)
-		def := ai.ToolDef{Name: name, Description: desc}
+		server, _ := session.ResolveTool(name)
+		def := ai.ToolDef{Name: name, Description: desc, Server: server}
 		if schema, ok := tool["inputSchema"]; ok && schema != nil {
 			if raw, err := json.Marshal(schema); err == nil {
 				def.Parameters = raw
@@ -378,6 +427,7 @@ func (e *Executor) CallTool(ctx context.Context, profileID, userID, toolName str
 // CallToolResult object.
 func (e *Executor) CallToolRaw(ctx context.Context, profileID, userID, toolName string, args json.RawMessage) (json.RawMessage, error) {
 	session := NewSession(e.DB, e.Config, e.Log, profileID, userID)
+	session.Surface = telemetry.SurfaceTask
 	defer func() { _ = session.Close(ctx) }()
 	if err := session.Initialize(ctx); err != nil {
 		return nil, err

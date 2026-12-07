@@ -92,4 +92,6 @@ its users and the upstream MCP servers those users need.
 | [`api-mcp.md`](api-mcp.md) | registry, tool discovery, profiles, installations and MCP transport |
 | [`api-oauth.md`](api-oauth.md) | authorization server, DCR, token lifecycle, discovery proxy and outbound OAuth |
 | [`api-tasks.md`](api-tasks.md) | tasks, runs, webhooks, output actions and task chains |
+| [`tool-search.md`](tool-search.md) | deferred MCP tool loading: `tool_search` contract, ranking, activation limits and metrics |
+| [`metrics.md`](metrics.md) | metric families, naming, cardinality rules, export configuration and dashboards |
 | [`ui.md`](ui.md) | web console routes, layout, providers, theming and testing |

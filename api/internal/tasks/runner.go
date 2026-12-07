@@ -13,12 +13,15 @@ import (
 	"sync"
 	"time"
 
+	"go.opentelemetry.io/otel/metric"
+
 	"mcp-relay/api/internal/ai"
 	"mcp-relay/api/internal/config"
 	"mcp-relay/api/internal/database"
 	"mcp-relay/api/internal/email"
 	"mcp-relay/api/internal/httpx"
 	"mcp-relay/api/internal/modelproviders"
+	"mcp-relay/api/internal/telemetry"
 )
 
 // ToolExecutor is the narrow interface the runner needs for profile MCP tools.
@@ -502,6 +505,14 @@ func decodeInferenceTurns(raw []byte) []InferenceTurn {
 // run (with the error message as output); it never panics out to the caller.
 func (r *Runner) ExecuteRun(ctx context.Context, run *Run) {
 	runID := run.ID
+	started := time.Now()
+	m := telemetry.Default().Metrics()
+	m.TaskRunsStarted.Add(ctx, 1)
+	m.TaskActiveRuns.Add(ctx, 1)
+	defer func() {
+		m.TaskActiveRuns.Add(context.Background(), -1)
+		r.recordRunFinished(runID, started)
+	}()
 	r.log().Info("starting run execution", "run_id", runID, "task_id", run.TaskID)
 	if run.Status == "stopped" {
 		r.log().Info("run was stopped before execution started", "run_id", runID)
@@ -579,7 +590,17 @@ func (r *Runner) ExecuteRun(ctx context.Context, run *Run) {
 		}
 	}
 
-	final, err := r.generate(ctx, rc, client, model, tools, cp, expandedPrompt)
+	var search *toolSearch
+	if r.Config != nil && r.Config.TaskToolSearch {
+		search = newToolSearch(tools)
+	}
+	if search != nil {
+		cp.System = search.EnsureSystemPrompt(cp.System)
+		r.log().Info("deferred tool loading enabled", "run_id", runID,
+			"catalog_size", search.CatalogSize(), "servers", search.SystemServers())
+	}
+
+	final, err := r.generate(ctx, rc, client, model, tools, search, cp, expandedPrompt)
 	if err != nil {
 		if errors.Is(err, errRunStopped) {
 			r.log().Info("run was stopped during execution", "run_id", runID)
@@ -626,7 +647,7 @@ func (r *Runner) client(provider ai.Provider) (ai.Client, error) {
 // generate runs the tool-call loop up to MAX_TOOL_ROUNDTRIPS and, when the last
 // round ends in tool calls without text, performs the tool-less follow-up
 // generation.
-func (r *Runner) generate(ctx context.Context, rc *runContext, client ai.Client, model string, tools []ai.ToolDef, cp *Checkpoint, expandedPrompt string) (*ai.Response, error) {
+func (r *Runner) generate(ctx context.Context, rc *runContext, client ai.Client, model string, tools []ai.ToolDef, search *toolSearch, cp *Checkpoint, expandedPrompt string) (*ai.Response, error) {
 	maxRounds := 1
 	if r.Config != nil && r.Config.MaxToolRoundtrips > 0 {
 		maxRounds = r.Config.MaxToolRoundtrips
@@ -641,18 +662,22 @@ func (r *Runner) generate(ctx context.Context, rc *runContext, client ai.Client,
 	)
 	for round := 0; round < maxRounds; round++ {
 		system, messages := cp.requestMessages()
+		advertisedTools := tools
+		if search != nil {
+			advertisedTools = search.Current()
+		}
 		req := ai.Request{
 			Model:       model,
 			System:      system,
 			Messages:    messages,
-			Tools:       tools,
+			Tools:       advertisedTools,
 			MaxTokens:   maxTokens,
 			Temperature: temperature,
 		}
 		r.log().Info("starting AI text generation",
 			"run_id", rc.Run.ID, "model", model, "max_steps", maxRounds,
 			"max_tokens", maxTokens, "temperature", temperature,
-			"tool_count", len(tools), "message_count", len(messages))
+			"tool_count", len(advertisedTools), "message_count", len(messages))
 		resp, err := client.Generate(ctx, req)
 		if err != nil {
 			r.log().Error("AI generation failed - check provider credentials and configuration",
@@ -681,7 +706,7 @@ func (r *Runner) generate(ctx context.Context, rc *runContext, client ai.Client,
 			break
 		}
 
-		execs := r.executeToolCalls(ctx, rc, resp.ToolCalls, cp)
+		execs := r.executeToolCalls(ctx, rc, resp.ToolCalls, cp, search)
 		lastExecs = execs
 		toolCount += len(execs)
 		for _, exec := range execs {
@@ -725,6 +750,15 @@ func (r *Runner) generate(ctx context.Context, rc *runContext, client ai.Client,
 	return final, nil
 }
 
+func parseToolSearchArgs(raw json.RawMessage) (string, int) {
+	var args struct {
+		Query string `json:"query"`
+		Limit int    `json:"limit"`
+	}
+	_ = json.Unmarshal(raw, &args)
+	return args.Query, args.Limit
+}
+
 type toolExecution struct {
 	Call      ai.ToolCall
 	Input     any
@@ -733,7 +767,7 @@ type toolExecution struct {
 	Err       error
 }
 
-func (r *Runner) executeToolCalls(ctx context.Context, rc *runContext, calls []ai.ToolCall, cp *Checkpoint) []toolExecution {
+func (r *Runner) executeToolCalls(ctx context.Context, rc *runContext, calls []ai.ToolCall, cp *Checkpoint, search *toolSearch) []toolExecution {
 	out := make([]toolExecution, 0, len(calls))
 	for _, call := range calls {
 		argsRaw := json.RawMessage(call.Arguments)
@@ -749,9 +783,28 @@ func (r *Runner) executeToolCalls(ctx context.Context, rc *runContext, calls []a
 			output  string
 			execErr error
 		)
-		if r.Executor == nil {
+		switch {
+		case search != nil && search.IsSearch(call.Name):
+			query, limit := parseToolSearchArgs(argsRaw)
+			var loaded, matched int
+			output, loaded, matched = search.Search(query, limit)
+			outcome := telemetry.OutcomeSuccess
+			if matched == 0 {
+				outcome = "no_match"
+			}
+			metrics := telemetry.Default().Metrics()
+			metrics.ToolSearchCalls.Add(ctx, 1,
+				metric.WithAttributes(telemetry.AttrOutcome.String(outcome)))
+			metrics.ToolSearchLoaded.Record(ctx, int64(loaded))
+			r.log().Info("deferred tool search executed", "run_id", rc.Run.ID,
+				"query", query, "matched", matched, "loaded", loaded,
+				"active", search.ActiveSize())
+		case r.Executor == nil:
 			execErr = fmt.Errorf("No profile tool executor configured")
-		} else {
+		default:
+			if search != nil && search.Has(call.Name) && !search.IsActive(call.Name) {
+				search.activate(search.byName[call.Name])
+			}
 			output, execErr = r.Executor.CallTool(ctx, rc.Profile.ID, rc.Profile.UserID, call.Name, argsRaw)
 		}
 
@@ -816,7 +869,16 @@ func (r *Runner) executeToolCalls(ctx context.Context, rc *runContext, calls []a
 
 // handleOutputTool forces the configured output action after the assistant
 // response, mirroring handleOutputTool in task-runner.ts.
-func (r *Runner) handleOutputTool(ctx context.Context, rc *runContext, client ai.Client, model, text string, cp *Checkpoint) error {
+func (r *Runner) handleOutputTool(ctx context.Context, rc *runContext, client ai.Client, model, text string, cp *Checkpoint) (err error) {
+	action := ""
+	if rc.Task.OutputConfig != nil {
+		action = fmt.Sprint(configValue(rc.Task.OutputConfig, "action"))
+	}
+	defer func() {
+		if action != "" {
+			telemetry.Default().Metrics().RecordOutputDelivery(ctx, action, err)
+		}
+	}()
 	deps := r.Output
 	if deps == nil {
 		deps = &OutputDeps{DB: r.DB, Config: r.Config, Log: r.Log, Email: r.Email, Validator: r.Validator, Now: r.Now}
@@ -955,6 +1017,35 @@ func (r *Runner) checkCancellation(ctx context.Context, runID string) (bool, err
 		return false, err
 	}
 	return status == "stopped", nil
+}
+
+// recordRunFinished emits the terminal run metrics using the persisted status,
+// so runs stopped mid-execution are attributed correctly.
+func (r *Runner) recordRunFinished(runID string, started time.Time) {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	var (
+		status    string
+		toolCalls int
+		turns     int
+	)
+	if err := r.DB.QueryRow(ctx, `
+		SELECT status::text, COALESCE(tool_calls_count, 0),
+		       COALESCE(jsonb_array_length(inference_turns), 0)
+		  FROM runs WHERE id = $1`, runID).Scan(&status, &toolCalls, &turns); err != nil {
+		return
+	}
+	switch status {
+	case "completed", "failed", "stopped":
+	default:
+		return
+	}
+	m := telemetry.Default().Metrics()
+	attrs := metric.WithAttributes(telemetry.AttrRunStatus.String(status))
+	m.TaskRunsFinished.Add(ctx, 1, attrs)
+	m.TaskRunDuration.Record(ctx, time.Since(started).Seconds(), attrs)
+	m.TaskRunToolCalls.Record(ctx, int64(toolCalls), attrs)
+	m.TaskRunInferenceTurns.Record(ctx, int64(turns), attrs)
 }
 
 func (r *Runner) markRunCompleted(ctx context.Context, runID, output string, checkpoint *Checkpoint) error {

@@ -14,6 +14,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"mcp-relay/api/internal/telemetry"
 )
 
 // Result is the normalized discovery result consumed by the console.
@@ -94,12 +96,12 @@ func (d *Discoverer) client() *http.Client {
 	if d.Client != nil {
 		return d.Client
 	}
-	return &http.Client{
+	return telemetry.WrapClient(&http.Client{
 		Timeout: 15 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
-	}
+	}, "oidc")
 }
 
 func (d *Discoverer) probeResourceMetadata(ctx context.Context, remote *url.URL, remoteURL string) (*resourceProbe, error) {

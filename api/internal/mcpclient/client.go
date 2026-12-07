@@ -18,6 +18,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"mcp-relay/api/internal/telemetry"
 )
 
 // SupportedProtocolVersions is the set of MCP protocol versions accepted
@@ -41,6 +43,9 @@ type ServerConfig struct {
 	Endpoint    string
 	Headers     map[string]string
 	AccessToken string
+	// ServerName is the registry server name used for telemetry attribution.
+	// Name remains the per-profile installation alias used to prefix tools.
+	ServerName string
 }
 
 // JSONRPCError is a JSON-RPC level error returned by an upstream server.
@@ -53,6 +58,9 @@ type JSONRPCError struct {
 func (e *JSONRPCError) Error() string {
 	return fmt.Sprintf("MCP error %d: %s", e.Code, e.Message)
 }
+
+// RPCStatusCode exposes the JSON-RPC error code to telemetry.
+func (e *JSONRPCError) RPCStatusCode() int { return e.Code }
 
 // Client is a single-connection MCP client. Every operation creates a fresh
 // client (no pooling), matching the original proxy.
@@ -68,7 +76,7 @@ type Client struct {
 func New(cfg ServerConfig) *Client {
 	return &Client{
 		cfg:  cfg,
-		http: &http.Client{},
+		http: telemetry.WrapClient(&http.Client{}, "upstream_mcp"),
 	}
 }
 
@@ -180,7 +188,9 @@ func isSupportedProtocol(v string) bool {
 // ListTools calls tools/list and returns the upstream tool objects unchanged
 // (no prefixing).
 func (c *Client) ListTools(ctx context.Context) ([]map[string]any, error) {
+	start := time.Now()
 	raw, err := c.call(ctx, "tools/list", map[string]any{})
+	telemetry.Default().Metrics().ObserveMCPClient(ctx, "tools/list", "", c.telemetryServer(), time.Since(start), err)
 	if err != nil {
 		return nil, err
 	}
@@ -203,10 +213,20 @@ func (c *Client) CallTool(ctx context.Context, name string, args any) (json.RawM
 	if args == nil {
 		args = map[string]any{}
 	}
-	return c.call(ctx, "tools/call", map[string]any{
+	start := time.Now()
+	raw, err := c.call(ctx, "tools/call", map[string]any{
 		"name":      name,
 		"arguments": args,
 	})
+	telemetry.Default().Metrics().ObserveMCPClient(ctx, "tools/call", name, c.telemetryServer(), time.Since(start), err)
+	return raw, err
+}
+
+func (c *Client) telemetryServer() string {
+	if c.cfg.ServerName != "" {
+		return c.cfg.ServerName
+	}
+	return c.cfg.Name
 }
 
 // Close tears down the connection. For Streamable HTTP it best-effort sends
@@ -282,7 +302,7 @@ type streamableTransport struct {
 }
 
 func newStreamableTransport(cfg ServerConfig) *streamableTransport {
-	return &streamableTransport{endpoint: cfg.Endpoint, cfg: cfg, http: &http.Client{}}
+	return &streamableTransport{endpoint: cfg.Endpoint, cfg: cfg, http: telemetry.WrapClient(&http.Client{}, "upstream_mcp")}
 }
 
 func (t *streamableTransport) start(context.Context) error { return nil }
@@ -395,7 +415,7 @@ type sseTransport struct {
 func newSSETransport(cfg ServerConfig) *sseTransport {
 	return &sseTransport{
 		cfg:     cfg,
-		http:    &http.Client{},
+		http:    telemetry.WrapClient(&http.Client{}, "upstream_mcp"),
 		pending: map[string]chan json.RawMessage{},
 		done:    make(chan struct{}),
 		ready:   make(chan struct{}),

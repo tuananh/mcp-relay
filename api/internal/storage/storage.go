@@ -15,6 +15,7 @@ import (
 	"github.com/aws/smithy-go"
 
 	"mcp-relay/api/internal/config"
+	"mcp-relay/api/internal/telemetry"
 )
 
 // Service provides uploads, deletes and presigned download URLs.
@@ -33,7 +34,7 @@ func (s *Service) s3client(ctx context.Context) (*s3.Client, error) {
 	if s.client != nil {
 		return s.client, nil
 	}
-	opts := []func(*awsconfig.LoadOptions) error{awsconfig.WithRegion(s.cfg.AWSRegion)}
+	opts := []func(*awsconfig.LoadOptions) error{awsconfig.WithRegion(s.cfg.AWSRegion), awsconfig.WithHTTPClient(telemetry.WrapClient(nil, "s3"))}
 	if s.cfg.AWSAccessKeyID != "" && s.cfg.AWSSecretAccessKey != "" {
 		opts = append(opts, awsconfig.WithCredentialsProvider(credentials.NewStaticCredentialsProvider(
 			s.cfg.AWSAccessKeyID, s.cfg.AWSSecretAccessKey, "",

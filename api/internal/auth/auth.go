@@ -17,6 +17,7 @@ import (
 	"mcp-relay/api/internal/oidc"
 	"mcp-relay/api/internal/security"
 	"mcp-relay/api/internal/session"
+	"mcp-relay/api/internal/telemetry"
 )
 
 // User is the authenticated user shape exposed by /api/users/me.
@@ -83,7 +84,20 @@ func New(db *database.DB, cfg *config.Config, oc *oidc.Client, log *slog.Logger)
 }
 
 // AuthenticateRequest resolves the principal or returns an httpx error.
-func (s *Service) AuthenticateRequest(r *http.Request) (*Principal, error) {
+func (s *Service) AuthenticateRequest(r *http.Request) (principal *Principal, err error) {
+	principalType := "session"
+	if strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") {
+		principalType = "api_key"
+	}
+	defer func() {
+		outcome := telemetry.OutcomeSuccess
+		reason := ""
+		if err != nil {
+			outcome = telemetry.OutcomeError
+			reason = authFailureReason(err)
+		}
+		telemetry.Default().Metrics().RecordAuthAttempt(r.Context(), principalType, outcome, reason)
+	}()
 	authHeader := r.Header.Get("Authorization")
 	if strings.HasPrefix(authHeader, "Bearer ") {
 		apiKey := strings.TrimPrefix(authHeader, "Bearer ")
@@ -227,4 +241,16 @@ func SessionUserMap(id, email, username string, meta map[string]any, created, mo
 		m["picture"] = picture
 	}
 	return m
+}
+
+// authFailureReason classifies an authentication error for metrics.
+func authFailureReason(err error) string {
+	msg := strings.ToLower(err.Error())
+	switch {
+	case strings.Contains(msg, "api key"):
+		return "invalid"
+	case strings.Contains(msg, "unauthorized"):
+		return "missing"
+	}
+	return telemetry.ErrorType(err)
 }

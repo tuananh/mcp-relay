@@ -50,13 +50,28 @@ The execution loop:
 
 1. Resolve the profile and model provider.
 2. Render the prompt with run variables.
-3. Build the tool set from the profile's enabled tools.
-4. Call the provider with the prompt and tools.
-5. Execute requested MCP tools and append tool results.
-6. Repeat until the model stops, the iteration limit is reached or the run is
+3. Build the tool catalog from the profile's enabled tools.
+4. Advertise the tool set for this turn (all tools, or deferred — see below).
+5. Call the provider with the prompt and tools.
+6. Execute requested MCP tools (or the local `tool_search` tool) and append
+   tool results.
+7. Repeat until the model stops, the iteration limit is reached or the run is
    stopped.
-7. Execute the configured output action(s).
-8. Persist the terminal status and usage.
+8. Execute the configured output action(s).
+9. Persist the terminal status and usage.
+
+### Tool search (deferred loading)
+
+When `TASK_TOOL_SEARCH=true` (the default), the runner advertises a single local
+`tool_search` tool instead of every enabled MCP tool. The model searches for the
+tools it needs; matched definitions are advertised on subsequent turns, and
+searches never call an upstream server.
+
+The full contract — arguments, result shape, ranking, activation limits,
+failure modes and metrics — is in [`tool-search.md`](tool-search.md).
+
+`MAX_TOOL_ROUNDTRIPS` counts a search round, and `TASK_TOOL_SEARCH=false`
+restores the previous full-catalog behaviour.
 
 ### Run endpoints
 
@@ -131,7 +146,9 @@ The policy applies both when creating a webhook output and at execution time.
 
 - Prompt templates are rendered strictly; missing variables fail validation.
 - Tool results are bounded to keep run payloads manageable.
-- `MAX_TOOL_ROUNDTRIPS` caps model/tool iterations.
+- `MAX_TOOL_ROUNDTRIPS` caps model/tool iterations, including `tool_search`
+  rounds when deferred loading is enabled.
+- `TASK_TOOL_SEARCH` controls deferred tool loading (default `true`).
 - Email output requires a configured provider; otherwise the run fails with a
   clear configuration error.
 - Task names and slugs are unique per user.

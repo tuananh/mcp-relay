@@ -8,6 +8,9 @@ bin/
 .env
 api/.env
 
+# Local build caches (tooling)
+.cache/
+
 # Go
 vendor/
 

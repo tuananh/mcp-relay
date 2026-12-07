@@ -19,6 +19,7 @@ import (
 	"mcp-relay/api/internal/database"
 	"mcp-relay/api/internal/httpx"
 	tasklib "mcp-relay/api/internal/tasks"
+	"mcp-relay/api/internal/telemetry"
 )
 
 // Handler serves POST /api/webhooks/:user/:taskName.
@@ -42,6 +43,9 @@ func (h *Handler) Register(r chi.Router) {
 }
 
 func (h *Handler) invoke(w http.ResponseWriter, r *http.Request) {
+	record := func(outcome, reason string) {
+		telemetry.Default().Metrics().RecordWebhookInvocation(r.Context(), outcome, reason)
+	}
 	query := r.URL.Query()
 	var (
 		userID     string
@@ -52,6 +56,7 @@ func (h *Handler) invoke(w http.ResponseWriter, r *http.Request) {
 	if r.Header.Get("Authorization") != "" {
 		principal, err := h.Auth.AuthenticateRequest(r)
 		if err != nil {
+			record(telemetry.OutcomeError, "invalid_api_token")
 			writeExplicitError(w, err)
 			return
 		}
@@ -66,10 +71,12 @@ func (h *Handler) invoke(w http.ResponseWriter, r *http.Request) {
 		if expiresRaw := query.Get("expiresAt"); expiresRaw != "" {
 			expiresAt, err := parseJSDate(expiresRaw)
 			if err != nil {
+				record(telemetry.OutcomeError, "invalid_expiration")
 				httpx.JSON(w, http.StatusUnauthorized, map[string]any{"error": "Invalid expiration date"})
 				return
 			}
 			if time.Now().After(expiresAt) {
+				record(telemetry.OutcomeError, "expired")
 				h.auditExpired(r, query.Get("username"), expiresRaw)
 				httpx.JSON(w, http.StatusUnauthorized, map[string]any{
 					"error": "Signed URL has expired. Generate a new one from the task settings.",
@@ -79,6 +86,7 @@ func (h *Handler) invoke(w http.ResponseWriter, r *http.Request) {
 		}
 
 		if !signer.VerifySignature(r.URL.RequestURI()) {
+			record(telemetry.OutcomeError, "bad_signature")
 			if h.Log != nil {
 				h.Log.Warn("invalid webhook signature", "url", r.URL.RequestURI())
 			}
@@ -88,12 +96,14 @@ func (h *Handler) invoke(w http.ResponseWriter, r *http.Request) {
 
 		var id string
 		if err := h.DB.QueryRow(r.Context(), `SELECT id FROM users WHERE username = $1`, query.Get("username")).Scan(&id); err != nil {
+			record(telemetry.OutcomeError, "unknown_user")
 			httpx.JSON(w, http.StatusUnauthorized, map[string]any{"error": "Invalid user"})
 			return
 		}
 		userID = id
 		username = query.Get("username")
 	} else {
+		record(telemetry.OutcomeError, "missing")
 		httpx.JSON(w, http.StatusUnauthorized, map[string]any{
 			"error": "Authentication required. Use API token or signed URL.",
 		})
@@ -101,12 +111,14 @@ func (h *Handler) invoke(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if userID == "" || username == "" {
+		record(telemetry.OutcomeError, "unauthorized")
 		httpx.JSON(w, http.StatusUnauthorized, map[string]any{"error": "Unauthorized"})
 		return
 	}
 
 	payload, err := readWebhookPayload(r)
 	if err != nil {
+		record(telemetry.OutcomeError, "invalid_payload")
 		httpx.WriteError(w, err)
 		return
 	}
@@ -126,6 +138,7 @@ func (h *Handler) invoke(w http.ResponseWriter, r *http.Request) {
 	).Scan(&taskID, &defaultProfile, &defaultProvider)
 	if err != nil {
 		if database.IsNoRows(err) {
+			record(telemetry.OutcomeError, "unknown_task")
 			httpx.JSON(w, http.StatusNotFound, map[string]any{
 				"error": "Task not found or inactive. Verify the task name and ensure it's active.",
 			})
@@ -182,6 +195,7 @@ func (h *Handler) invoke(w http.ResponseWriter, r *http.Request) {
 		h.Audit.MustLog(r.Context(), audit.EventTaskRunCreated, userID, details)
 	}
 
+	record(telemetry.OutcomeSuccess, "")
 	httpx.JSON(w, http.StatusCreated, map[string]any{
 		"id":                runID,
 		"slug":              slug,

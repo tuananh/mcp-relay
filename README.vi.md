@@ -44,6 +44,7 @@ Khi đưa MCP vào tổ chức, các câu hỏi thực tế thường là: MCP s
 - **Credential riêng, không chia sẻ.** OAuth với dịch vụ gốc được xử lý theo từng installation: MCP Relay chạy authorization code + PKCE và hỗ trợ Dynamic Client Registration (DCR) khi provider cho phép. Client secret và token được mã hóa at-rest, gắn với profile resource và chỉ dùng cho endpoint của profile đó.
 - **Identity và access control.** OIDC login, xác thực bằng session/API key và RBAC quyết định ai được publish server, quản lý người dùng, chạy task hoặc quản trị OAuth client.
 - **Audit logging.** Thay đổi profile, cài đặt server, review registry, tool call và task run đều được ghi vào audit log.
+- **Nạp tool tiết kiệm token.** Định nghĩa MCP tool có thể lớn hơn nhiều so với prompt: một profile với 126 tool tốn khoảng 330 KB (~55K token) trong mỗi lượt gọi model. MCP Relay index catalog và chỉ expose một tool `tool_search`; model chỉ nạp những tool cần dùng. Trong đo đạc cục bộ, input giảm từ ~55K xuống ~4–8K token mỗi lần gọi. Mặc định bật (`TASK_TOOL_SEARCH=true`); thiết kế ở [`tool-search.md`](docs/spec/tool-search.md).
 - **Quản lý LLM provider tập trung.** Admin cấu hình credential cho OpenAI, OpenAI-compatible, Anthropic và Bedrock một lần. Provider secret chỉ nằm phía server và không bao giờ được chia sẻ cho người dùng cuối; task dùng provider đã cấu hình theo quyền của người dùng.
 - **Tự động hóa mà không lộ credential.** Task kết hợp prompt, MCP tool và các output action — structured output, email, webhook hoặc task chain — trong khi credential và policy vẫn ở phía server.
 - **Self-hosted theo thiết kế.** Chạy trên Postgres, S3-compatible object storage và OIDC provider sẵn có, không cần control plane bên ngoài.
@@ -97,6 +98,7 @@ Các biến chính:
 - `CORS_ORIGIN` — origin của web console; cũng dùng để tạo `redirect_uri` OIDC và redirect sau khi login.
 - `AWS_*`, `S3_*` — S3-compatible storage cho logo MCP server. Compose stack khởi động [Garage](https://garagehq.deuxfleurs.fr/) và tạo sẵn bucket `mcp-relay-assets`; có thể dùng bất kỳ S3-compatible store nào.
 - `TASK_PROCESS_INTERVAL_MS`, `MAX_TOOL_ROUNDTRIPS` — tinh chỉnh task runner.
+- `TASK_TOOL_SEARCH` (mặc định `true`) — trì hoãn định nghĩa MCP tool sau một tool `tool_search` cục bộ; đặt `false` để gửi toàn bộ catalog mỗi lần gọi model.
 - `AWS_SES_FROM` hoặc `RESEND_API_KEY`/`RESEND_FROM` — email output của task.
 - `WEBHOOK_POLICY_ALLOW_INTERNAL` — SSRF allow-list cho webhook output action.
 

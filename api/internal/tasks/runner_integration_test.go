@@ -776,3 +776,88 @@ func TestOutputToolDefs(t *testing.T) {
 		t.Fatal("expected unknown action error")
 	}
 }
+
+func TestExecuteRunDefersToolsBehindSearch(t *testing.T) {
+	h := newRunnerHarness(t)
+	h.env.Config.TaskToolSearch = true
+	taskID := h.createTask("alice/deferred", "Deferred", "Fetch issue {{n}}", nil, nil)
+	runID := h.createRun(taskID, "run-1", map[string]any{"n": "12"}, nil)
+
+	h.fake.respond = func(call int, request map[string]any) (int, any) {
+		names := requestToolNames(request)
+		switch call {
+		case 1:
+			if len(names) != 1 || names[0] != "tool_search" {
+				t.Errorf("first request tools = %v, want only tool_search", names)
+			}
+			return http.StatusOK, toolCallResponse("search_1", "tool_search", `{"query":"get issue"}`)
+		case 2:
+			if len(names) != 2 || !containsString(names, "tool_search") || !containsString(names, "get_issue") {
+				t.Errorf("second request tools = %v, want tool_search + get_issue", names)
+			}
+			return http.StatusOK, toolCallResponse("call_1", "get_issue", `{"number":12}`)
+		default:
+			return http.StatusOK, textResponse("Issue #12 resolved")
+		}
+	}
+	executor := &mockExecutor{
+		tools: []ai.ToolDef{{
+			Name: "get_issue", Server: "Issues", Description: "Get an issue by number",
+			Parameters: json.RawMessage(`{"type":"object","properties":{"number":{"type":"integer"}}}`),
+		}},
+		result: func(name string, args json.RawMessage) (string, error) {
+			if name != "get_issue" {
+				t.Errorf("executor called with %q", name)
+			}
+			return "Issue #12", nil
+		},
+	}
+
+	runner := h.runner(executor)
+	runner.ExecuteRun(context.Background(), h.runForExecution(runID))
+
+	if h.fake.count() != 3 {
+		t.Fatalf("provider calls = %d, want 3", h.fake.count())
+	}
+	if len(executor.calls) != 1 || executor.calls[0].Name != "get_issue" {
+		t.Fatalf("executor calls = %+v, want only get_issue", executor.calls)
+	}
+	snap := h.snapshot(runID)
+	if snap.Status != "completed" || snap.ToolCallsCount != 2 {
+		t.Fatalf("status=%q tool_calls=%d", snap.Status, snap.ToolCallsCount)
+	}
+	want := "user tool_call tool_response tool_call tool_response assistant"
+	types := make([]string, 0, len(snap.InferenceTurns))
+	for _, turn := range snap.InferenceTurns {
+		types = append(types, turn.Type)
+	}
+	if strings.Join(types, " ") != want {
+		t.Fatalf("turns = %v, want %s", types, want)
+	}
+	searchResult := snap.InferenceTurns[2]
+	if !strings.Contains(searchResult.Content, "get_issue") || !strings.Contains(searchResult.Content, "Loaded") {
+		t.Fatalf("search result = %q", searchResult.Content)
+	}
+}
+
+func requestToolNames(request map[string]any) []string {
+	raw, _ := request["tools"].([]any)
+	names := make([]string, 0, len(raw))
+	for _, item := range raw {
+		tool, _ := item.(map[string]any)
+		function, _ := tool["function"].(map[string]any)
+		if name, ok := function["name"].(string); ok {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+func containsString(values []string, want string) bool {
+	for _, value := range values {
+		if value == want {
+			return true
+		}
+	}
+	return false
+}

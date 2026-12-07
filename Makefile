@@ -5,11 +5,12 @@ API_DIR := api
 WEB_DIR := web
 PNPM := npx --yes $(shell node -p "require('./$(WEB_DIR)/package.json').packageManager")
 
-.PHONY: help deps deps-down api web web-install build test test-go test-web lint fmt
+.PHONY: help deps deps-down obs api web web-install build test test-go test-web lint fmt
 
 help:
 	@echo "make deps            Start postgres + dex + garage (S3)"
 	@echo "make deps-down       Stop the dependency stack"
+	@echo "make obs             Start Prometheus + Grafana for API metrics"
 	@echo "make web-install     Install web dependencies"
 	@echo "make api             Run the Go API on :3000"
 	@echo "make web             Run the Vite+ dev server on :5173"
@@ -22,6 +23,9 @@ deps:
 
 deps-down:
 	docker compose down
+
+obs:
+	docker compose up -d prometheus grafana
 
 web-install:
 	cd $(WEB_DIR) && $(PNPM) install --frozen-lockfile

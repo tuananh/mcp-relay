@@ -13,6 +13,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"mcp-relay/api/internal/telemetry"
 )
 
 // Provider describes a model provider configuration.
@@ -37,6 +39,9 @@ type ToolDef struct {
 	Name        string          `json:"name"`
 	Description string          `json:"description,omitempty"`
 	Parameters  json.RawMessage `json:"parameters,omitempty"`
+	// Server is the registry server name for telemetry and local tool search.
+	// It is never serialized to model providers.
+	Server string `json:"-"`
 }
 
 // ToolCall is a model-requested tool invocation.
@@ -116,8 +121,49 @@ func (p *Provider) Temperature() *float64 {
 	return nil
 }
 
-// NewClient builds a client for a provider.
+// NewClient builds a client for a provider and wraps it with telemetry.
 func NewClient(p Provider) (Client, error) {
+	c, err := newClient(p)
+	if err != nil {
+		return nil, err
+	}
+	return &instrumentedClient{next: c, providerType: p.Type, model: p.Model}, nil
+}
+
+type instrumentedClient struct {
+	next         Client
+	providerType string
+	model        string
+}
+
+func (c *instrumentedClient) Generate(ctx context.Context, req Request) (*Response, error) {
+	start := time.Now()
+	resp, err := c.next.Generate(ctx, req)
+	model := req.Model
+	if model == "" {
+		model = c.model
+	}
+	input, output := 0, 0
+	if resp != nil {
+		input = resp.Usage.InputTokens
+		output = resp.Usage.OutputTokens
+	}
+	telemetry.Default().Metrics().ObserveGenAI(ctx, genAIProviderName(c.providerType), model, input, output, time.Since(start), err)
+	return resp, err
+}
+
+func genAIProviderName(providerType string) string {
+	switch providerType {
+	case "bedrock":
+		return "aws.bedrock"
+	case "openai-compatible":
+		return "openai_compatible"
+	default:
+		return providerType
+	}
+}
+
+func newClient(p Provider) (Client, error) {
 	switch p.Type {
 	case "openai", "openai-compatible":
 		if p.Secrets.Key == "" {
@@ -233,7 +279,7 @@ func ListModels(ctx context.Context, p Provider) []string {
 	for key, value := range headers {
 		req.Header.Set(key, value)
 	}
-	client := &http.Client{Timeout: 15 * time.Second}
+	client := telemetry.WrapClient(&http.Client{Timeout: 15 * time.Second}, "llm")
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil
@@ -373,7 +419,7 @@ func isAuthError(err error) bool {
 	return ok && (se.Status == http.StatusUnauthorized || se.Status == http.StatusForbidden)
 }
 
-var aiHTTPClient = &http.Client{Timeout: 120 * time.Second}
+var aiHTTPClient = telemetry.WrapClient(&http.Client{Timeout: 120 * time.Second}, "llm")
 
 func postJSON(ctx context.Context, url string, headers map[string]string, body any) ([]byte, error) {
 	payload, err := json.Marshal(body)

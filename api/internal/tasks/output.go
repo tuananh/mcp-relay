@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 
+	"mcp-relay/api/internal/telemetry"
+
 	"mcp-relay/api/internal/config"
 	"mcp-relay/api/internal/database"
 	"mcp-relay/api/internal/email"
@@ -340,7 +342,7 @@ func (t *webhookOutputTool) Call(ctx context.Context, _ string, args map[string]
 	}
 	client := t.deps.HTTP
 	if client == nil {
-		client = &http.Client{}
+		client = telemetry.WrapClient(&http.Client{}, "webhook")
 	}
 	resp, err := client.Do(req)
 	if err != nil {

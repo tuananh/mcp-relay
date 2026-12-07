@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"mcp-relay/api/internal/telemetry"
+
 	"mcp-relay/api/internal/httpx"
 	"mcp-relay/api/internal/oauthdiscovery"
 	"mcp-relay/api/internal/tasks"
@@ -38,12 +40,12 @@ func (h *Handler) discoverOAuth(w http.ResponseWriter, r *http.Request) {
 	discoverer := h.Discovery
 	if discoverer == nil {
 		discoverer = &oauthdiscovery.Discoverer{
-			Client: &http.Client{
+			Client: telemetry.WrapClient(&http.Client{
 				Timeout: 15 * time.Second,
 				CheckRedirect: func(*http.Request, []*http.Request) error {
 					return http.ErrUseLastResponse
 				},
-			},
+			}, "oidc"),
 			Guard: h.discoveryGuard(),
 		}
 	}

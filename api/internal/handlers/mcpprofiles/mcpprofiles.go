@@ -29,6 +29,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"go.opentelemetry.io/otel/metric"
 
 	"mcp-relay/api/internal/audit"
 	"mcp-relay/api/internal/auth"
@@ -40,6 +41,7 @@ import (
 	"mcp-relay/api/internal/profilemcp"
 	"mcp-relay/api/internal/rbac"
 	"mcp-relay/api/internal/storage"
+	"mcp-relay/api/internal/telemetry"
 )
 
 // Handler serves the profile MCP endpoints.
@@ -137,6 +139,15 @@ func (h *Handler) jsonrpc(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	start := time.Now()
+	var obsErr error
+	var obsTool, obsServer string
+	defer func() {
+		telemetry.Default().Metrics().ObserveMCPServer(
+			context.Background(), telemetry.SurfaceProfileJSONRPC, message.Method,
+			obsTool, obsServer, time.Since(start), obsErr)
+	}()
+
 	switch message.Method {
 	case "initialized", "notifications/initialized":
 		w.WriteHeader(http.StatusAccepted)
@@ -147,6 +158,7 @@ func (h *Handler) jsonrpc(w http.ResponseWriter, r *http.Request) {
 	err := h.DB.QueryRow(r.Context(),
 		`SELECT name FROM profiles WHERE id = $1 AND user_id = $2`, profileID, user.ID).Scan(&profileName)
 	if database.IsNoRows(err) {
+		obsErr = fmt.Errorf("profile not found or access denied")
 		httpx.JSON(w, http.StatusNotFound, map[string]any{
 			"jsonrpc": "2.0",
 			"error":   map[string]any{"code": -32002, "message": "Profile not found or access denied"},
@@ -155,6 +167,7 @@ func (h *Handler) jsonrpc(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
+		obsErr = err
 		h.writeJSONRPCError(w, http.StatusInternalServerError, message.ID, -32603, "Internal server error")
 		return
 	}
@@ -162,6 +175,7 @@ func (h *Handler) jsonrpc(w http.ResponseWriter, r *http.Request) {
 	session := profilemcp.NewSession(h.DB, h.Config, h.Log, profileID, user.ID)
 	defer func() { _ = session.Close(context.Background()) }()
 	if err := session.Initialize(r.Context()); err != nil {
+		obsErr = err
 		h.writeJSONRPCError(w, http.StatusInternalServerError, message.ID, -32603, "Internal server error")
 		return
 	}
@@ -172,6 +186,7 @@ func (h *Handler) jsonrpc(w http.ResponseWriter, r *http.Request) {
 	case "tools/list":
 		tools, err := session.ListTools(r.Context())
 		if err != nil {
+			obsErr = err
 			h.writeJSONRPCError(w, http.StatusInternalServerError, message.ID, -32603, "Internal server error")
 			return
 		}
@@ -187,8 +202,10 @@ func (h *Handler) jsonrpc(w http.ResponseWriter, r *http.Request) {
 			Server    string          `json:"server"`
 		}
 		_ = json.Unmarshal(message.Params, &params)
+		obsServer, obsTool = session.ResolveTool(params.Name)
 		result, err := session.CallTool(r.Context(), params.Name, params.Arguments)
 		if err != nil {
+			obsErr = err
 			httpx.JSON(w, http.StatusOK, map[string]any{
 				"jsonrpc": "2.0",
 				"error":   map[string]any{"code": -32602, "message": err.Error()},
@@ -221,6 +238,7 @@ func (h *Handler) jsonrpc(w http.ResponseWriter, r *http.Request) {
 			"result":  json.RawMessage(result),
 		})
 	default:
+		obsErr = fmt.Errorf("method not found: %s", message.Method)
 		httpx.JSON(w, http.StatusOK, map[string]any{
 			"jsonrpc": "2.0",
 			"error":   map[string]any{"code": -32601, "message": "Method not found: " + message.Method},
@@ -348,7 +366,16 @@ func (h *Handler) authenticateWithOAuth(w http.ResponseWriter, r *http.Request, 
 	return principal.User, true
 }
 
-func (h *Handler) authenticateOAuthToken(w http.ResponseWriter, r *http.Request, profileID, token string) (*auth.User, bool) {
+func (h *Handler) authenticateOAuthToken(w http.ResponseWriter, r *http.Request, profileID, token string) (user *auth.User, ok bool) {
+	defer func() {
+		outcome := telemetry.OutcomeSuccess
+		reason := ""
+		if !ok {
+			outcome = telemetry.OutcomeError
+			reason = "invalid"
+		}
+		telemetry.Default().Metrics().RecordAuthAttempt(r.Context(), "oauth_token", outcome, reason)
+	}()
 	data, err := h.validateAccessToken(r.Context(), token)
 	if err != nil {
 		if errors.Is(err, errInvalidToken) {
@@ -597,6 +624,18 @@ func (h *Handler) streamGET(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	mcpclient.Flush(w)
 
+	sessionStart := time.Now()
+	m := telemetry.Default().Metrics()
+	sessionAttrs := metric.WithAttributes(
+		telemetry.AttrSurface.String(telemetry.SurfaceProfileStreamable),
+		telemetry.AttrMCPProtocolVersion.String("2025-06-18"),
+	)
+	m.ActiveSessions.Add(r.Context(), 1, sessionAttrs)
+	defer func() {
+		m.ActiveSessions.Add(context.Background(), -1, sessionAttrs)
+		m.MCPServerSessionDuration.Record(context.Background(), time.Since(sessionStart).Seconds(), sessionAttrs)
+	}()
+
 	client := profilemcp.NewClient(h.DB, h.Config, h.Log, profileID, user.ID)
 	if err := client.Initialize(r.Context()); err != nil {
 		return
@@ -678,8 +717,21 @@ func (h *Handler) consumeQueue(ctx context.Context, sseSessionID string) ([][]by
 }
 
 // handleStreamMessage implements the §8.3 dispatch table.
-func (h *Handler) handleStreamMessage(ctx context.Context, client *profilemcp.Session, profileName string, msg map[string]any) map[string]any {
+func (h *Handler) handleStreamMessage(ctx context.Context, client *profilemcp.Session, profileName string, msg map[string]any) (out map[string]any) {
 	method, _ := msg["method"].(string)
+	start := time.Now()
+	var obsTool, obsServer string
+	defer func() {
+		var obsErr error
+		if out != nil {
+			if rpcErr, ok := out["error"]; ok {
+				obsErr = fmt.Errorf("json-rpc error: %v", rpcErr)
+			}
+		}
+		telemetry.Default().Metrics().ObserveMCPServer(
+			context.Background(), telemetry.SurfaceProfileStreamable, method,
+			obsTool, obsServer, time.Since(start), obsErr)
+	}()
 	id := msg["id"]
 	withID := func(result any) map[string]any {
 		out := map[string]any{"jsonrpc": "2.0", "id": id}
@@ -728,6 +780,7 @@ func (h *Handler) handleStreamMessage(ctx context.Context, client *profilemcp.Se
 				}
 			}
 		}
+		obsServer, obsTool = client.ResolveTool(name)
 		result, err := client.CallTool(ctx, name, arguments)
 		if err != nil {
 			return rpcError(-32603, "Internal error")
@@ -805,6 +858,13 @@ func (h *Handler) streamPOST(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	method, _ := message["method"].(string)
+	start := time.Now()
+	var obsErr error
+	defer func() {
+		telemetry.Default().Metrics().ObserveMCPServer(
+			context.Background(), telemetry.SurfaceProfileStreamable, method,
+			"", "", time.Since(start), obsErr)
+	}()
 	switch method {
 	case "initialize":
 		httpx.JSON(w, http.StatusOK, h.initializeResult(marshalID(id), profileName, "2025-06-18", true))
@@ -821,6 +881,7 @@ func (h *Handler) streamPOST(w http.ResponseWriter, r *http.Request) {
 		}
 		tools, err := client.ListTools(r.Context())
 		if err != nil {
+			obsErr = err
 			httpx.JSON(w, http.StatusOK, map[string]any{
 				"jsonrpc": "2.0",
 				"id":      id,
@@ -834,6 +895,7 @@ func (h *Handler) streamPOST(w http.ResponseWriter, r *http.Request) {
 			"result":  map[string]any{"tools": tools},
 		})
 	default:
+		obsErr = fmt.Errorf("method not supported: %s", method)
 		httpx.JSON(w, http.StatusOK, map[string]any{
 			"jsonrpc": "2.0",
 			"id":      id,
