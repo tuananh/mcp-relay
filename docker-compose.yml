@@ -52,7 +52,7 @@ services:
   # run on the host (make api) and expose its admin listener on 127.0.0.1:9464.
   # Both services use host networking so they can reach the loopback listener.
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     container_name: mcp-relay-prometheus
     network_mode: host
     command:
@@ -68,7 +68,7 @@ services:
   # Anonymous admin is acceptable only because the listener is loopback-only.
   # Do not expose port 3001 publicly without enabling Grafana authentication.
   grafana:
-    image: grafana/grafana:13.3.2
+    image: grafana/grafana:13.4.1
     container_name: mcp-relay-grafana
     network_mode: host
     environment:
