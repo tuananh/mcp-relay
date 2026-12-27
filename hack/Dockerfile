@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Web build
-FROM node:26.14.0-trixie-slim AS web
+FROM node:26.15.1-trixie-slim AS web
 COPY --from=ghcr.io/pnpm/pnpm:12.26.0 /opt/pnpm /opt/pnpm
 RUN for bin in pnpm pn pnpx pnx; do ln -s "/opt/pnpm/$bin" "/usr/local/bin/$bin"; done
 WORKDIR /src/web
